@@ -153,8 +153,11 @@ def analyze(document: Any, tolerance: Any) -> dict[str, Any]:
         if forward is None or reaction_energy is None:
             continue
 
+        # Keep the submitted binary values through both subtractions. Rounding
+        # the expected barrier first can erase a nonzero closure residual.
+        exact_expected_reverse = Fraction(forward) - Fraction(reaction_energy)
         try:
-            expected_reverse = math.fsum((forward, -reaction_energy))
+            expected_reverse = float(exact_expected_reverse)
         except OverflowError:
             errors.append(f"{reaction_id} expected reverse barrier exceeds the finite floating-point range")
             continue
@@ -164,12 +167,13 @@ def analyze(document: Any, tolerance: Any) -> dict[str, Any]:
         if reported_raw is not None:
             reported_reverse = finite_number(reported_raw, f"{label}.reverse_barrier", errors)
             if reported_reverse is not None:
+                exact_closure_error = Fraction(reported_reverse) - exact_expected_reverse
                 try:
-                    closure_error = math.fsum((reported_reverse, -expected_reverse))
+                    closure_error = float(exact_closure_error)
                 except OverflowError:
                     errors.append(f"{reaction_id} closure error exceeds the finite floating-point range")
                     continue
-                if abs(closure_error) > threshold:
+                if abs(exact_closure_error) > Fraction(threshold):
                     errors.append(f"{reaction_id} closure error {closure_error:.6g} exceeds {threshold}")
         rows.append(
             {

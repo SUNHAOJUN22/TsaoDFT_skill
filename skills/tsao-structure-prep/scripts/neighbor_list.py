@@ -44,8 +44,18 @@ class NeighborSearchResult:
     total_pairs: int
 
 
+def _real_geometry_array(value: Any, name: str) -> np.ndarray:
+    array = np.asarray(value)
+    # Casting complex ndarrays (or NumPy complex scalars inside object arrays)
+    # to float only warns and discards their imaginary parts. Geometry must
+    # reject that lossy conversion before it can invent distances or contacts.
+    if np.iscomplexobj(array) or (array.dtype.kind == "O" and any(np.iscomplexobj(item) for item in array.flat)):
+        raise ValueError(f"{name} must be real-valued")
+    return np.asarray(array, dtype=np.float64)
+
+
 def _coordinates(value: Any) -> np.ndarray:
-    coordinates = np.asarray(value, dtype=np.float64)
+    coordinates = _real_geometry_array(value, "coordinates")
     if coordinates.ndim != 2 or coordinates.shape[1:] != (3,):
         raise ValueError("coordinates must have shape (N, 3)")
     if not np.isfinite(coordinates).all():
@@ -70,7 +80,7 @@ def _box(value: Any, periodic: tuple[bool, bool, bool]) -> tuple[np.ndarray | No
         if any(periodic):
             raise ValueError("periodic axes require a 3x3 box")
         return None, None
-    box = np.asarray(value, dtype=np.float64)
+    box = _real_geometry_array(value, "box")
     if box.shape != (3, 3) or not np.isfinite(box).all():
         raise ValueError("box must be a finite 3x3 matrix")
     determinant = float(np.linalg.det(box))

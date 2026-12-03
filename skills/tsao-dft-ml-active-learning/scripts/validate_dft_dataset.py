@@ -21,6 +21,8 @@ def load_rows(path: Path) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
+        if reader.fieldnames is not None and len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("dataset has duplicate CSV headers")
         for index, raw in enumerate(reader, start=2):
             if None in raw:
                 raise ValueError(f"row {index} has more fields than the CSV header")

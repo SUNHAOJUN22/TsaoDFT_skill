@@ -71,6 +71,8 @@ def scan_groups(path: Path, group_column: str) -> tuple[list[str], set[str], int
         if reader.fieldnames is None:
             raise ValueError("dataset is missing a CSV header")
         fieldnames = list(reader.fieldnames)
+        if len(set(fieldnames)) != len(fieldnames):
+            raise ValueError("dataset has duplicate CSV headers")
         if group_column not in fieldnames:
             raise ValueError(f"missing group column {group_column}")
         for line_number, row in enumerate(reader, start=2):

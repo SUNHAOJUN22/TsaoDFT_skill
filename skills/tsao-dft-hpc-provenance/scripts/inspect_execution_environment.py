@@ -45,6 +45,8 @@ COMMAND_SPECS: dict[str, dict[str, Any]] = {
 }
 
 ENGINE_SPECS: dict[str, dict[str, Any]] = {
+    # Read the version from an authorized calculation banner, not a driver probe.
+    "orca": {"names": ["orca", "orca.exe"], "args": [], "probe_allowed": False},
     "vasp": {"names": ["vasp_std", "vasp_gam", "vasp_ncl"], "args": ["--version"]},
     "quantum-espresso": {"names": ["pw.x"], "args": ["-version"]},
     "cp2k": {"names": ["cp2k.psmp", "cp2k.popt", "cp2k.ssmp", "cp2k.sopt"], "args": ["--version"]},
@@ -147,7 +149,7 @@ def inspect_command_group(
             "command": Path(resolved).name,
             "version": None,
         }
-        if probe_commands:
+        if probe_commands and spec.get("probe_allowed", True):
             item.update(run_read_only(resolved, spec["args"], runner=runner))
         report[identifier] = item
     return report

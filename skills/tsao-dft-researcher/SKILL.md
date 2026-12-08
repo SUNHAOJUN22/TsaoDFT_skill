@@ -34,6 +34,7 @@ question -> observable -> model and method -> computation -> validation
 |---|---|
 | Scientific contract, project design, method choice | `plan` |
 | Gaussian Opt/Freq, SP, solvent, conformers | `gaussian` |
+| ORCA Cartesian HF/DFT SP, EnGrad, Opt/Freq and CPU validation | `orca` |
 | Transition states, IRC, barriers, rates | `mechanism` |
 | TD-DFT, NMR, open-shell, singlet/triplet states | `excited_properties` |
 | ESP, orbitals, charges, NBO, Fukui, IRI/IGMH, QTAIM, ICSS | `wavefunction` |
@@ -76,6 +77,7 @@ Next: <next stage or the single blocking decision>
 ## Deterministic DFT tools added in v0.4
 
 - `preflight_gaussian_input.py`: input structure/route/checkpoint and open-shell planning checks.
+- `preflight_orca_input.py` / `parse_orca.py`: restricted single-job Cartesian input, final-invocation convergence, frequencies, spin and energy/gradient evidence; read [ORCA adapter scope](references/30-orca-adapter.md). Real-engine qualification remains separate.
 - `parse_gaussian.py`: route/method, convergence, frequency, thermochemistry, S²/stability, orbitals, dipole, NMR, TD contributions, IRC and final-coordinate evidence.
 - `validate_multiwfn_recipe.py`: semantic, versioned Multiwfn recipe validation.
 - `validate_uncertainty_budget.py`: DFT sensitivity and uncertainty-budget audit.

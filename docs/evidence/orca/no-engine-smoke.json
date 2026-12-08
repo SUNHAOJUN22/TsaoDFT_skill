@@ -1,0 +1,101 @@
+{
+  "schema_version": "tsao-orca-preparation-observation-1.0",
+  "date": "2026-12-08",
+  "scope": "Actual CLI preparation and blocked execution without an installed ORCA; not a real numerical calculation",
+  "platform": "Linux",
+  "protocol_id": "tsao-orca-real-validation-30-v1",
+  "protocol_sha256": "ded6a8b495a961342997b14333fbb3f8d525079f3e1c238bbc7effd1f0cc65da",
+  "adapter_source_sha256": {
+    "scripts/orca_validation.py": "1bb26f2759684cf9c6db5d790350a32c8e225c3e524ba2792d28e1d2294495fa",
+    "skills/tsao-dft-hpc-provenance/scripts/generate_job_script.py": "316dadf81fea03a3b9590c5b553b414d7fcbc4fd1c90eb04b807d1870a9cc038",
+    "skills/tsao-dft-hpc-provenance/scripts/orca_output.py": "195ca5ed8b725f8dd6c1743c369de73620e2c5ca7617e408dc895d4d82c773b0",
+    "skills/tsao-dft-hpc-provenance/scripts/shell_contract.py": "7f365541b5d66fa7dbc267681b9cb3b2e1557d943fa5d6de1d8421c18fca60d4",
+    "skills/tsao-dft-hpc-provenance/scripts/validate_hpc_manifest.py": "88255b812d3dd7936b04fe2ed6fc389b5f11fc4e1cb9443464f6f170304fd85e",
+    "skills/tsao-dft-researcher/scripts/preflight_orca_input.py": "531b722e6a05995eadd0d987cece5981078f1c7e983c36682af850032dbc56ba"
+  },
+  "input_preflights": {
+    "total": 30,
+    "passed": 30
+  },
+  "attempt_directories": 0,
+  "command_exit_codes": {
+    "prepare": 0,
+    "run": 2,
+    "assess": 2
+  },
+  "prepare": {
+    "ok": true,
+    "state": "BLOCKED_ENV",
+    "execution_state": "NOT_RUN",
+    "engine_invocations": 0,
+    "case_count": 30,
+    "campaign": "/workspace/scratch/841528db9b4d/orca-prepared-final/campaign.json",
+    "campaign_sha256": "478e70fc6a5f06b1507f22f8cb1ef3542de33470099057fe939aaa211a790456",
+    "environment_errors": [
+      "ORCA_EXECUTABLE_NOT_AVAILABLE",
+      "ENGINE_VERSION_NOT_DECLARED",
+      "MPI_IDENTITY_NOT_DECLARED"
+    ],
+    "errors": [],
+    "maximum_reserved_wall_s": 2460,
+    "maximum_reserved_core_hours": 0.7333333333333333
+  },
+  "run": {
+    "schema_version": "orca-validation-run-1.0",
+    "campaign_sha256": null,
+    "state": "BLOCKED",
+    "errors": [
+      "BLOCKED_ENV: ORCA_EXECUTABLE_NOT_AVAILABLE, ENGINE_VERSION_NOT_DECLARED, MPI_IDENTITY_NOT_DECLARED"
+    ],
+    "attempts": [],
+    "engine_invocations": 0,
+    "scientific_acceptance": "PENDING",
+    "public_support_level": "L2_VALIDATED_ADAPTER",
+    "performance_qualification": "UNQUALIFIED",
+    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-final/reports/run-e3addc751df14a9d80b4de33efdb7073.json"
+  },
+  "assessment": {
+    "state": "NOT_RUN",
+    "errors": [],
+    "missing_cases": [
+      "water-sp-serial-r1",
+      "water-sp-pal2-r1",
+      "water-sp-serial-r2",
+      "water-sp-pal2-r2",
+      "water-sp-serial-r3",
+      "water-sp-pal2-r3",
+      "water-gradient",
+      "water-fd-a0-x-minus",
+      "water-fd-a0-x-plus",
+      "water-fd-a0-y-minus",
+      "water-fd-a0-y-plus",
+      "water-fd-a0-z-minus",
+      "water-fd-a0-z-plus",
+      "water-fd-a1-x-minus",
+      "water-fd-a1-x-plus",
+      "water-fd-a1-y-minus",
+      "water-fd-a1-y-plus",
+      "water-fd-a1-z-minus",
+      "water-fd-a1-z-plus",
+      "water-fd-a2-x-minus",
+      "water-fd-a2-x-plus",
+      "water-fd-a2-y-minus",
+      "water-fd-a2-y-plus",
+      "water-fd-a2-z-minus",
+      "water-fd-a2-z-plus",
+      "water-optfreq",
+      "oh-open-shell",
+      "water-cpcm",
+      "negative-scf",
+      "negative-opt"
+    ],
+    "case_results": [],
+    "numerical_checks": {},
+    "descriptive_timing": null,
+    "scientific_acceptance": "PENDING",
+    "public_support_level": "L2_VALIDATED_ADAPTER",
+    "performance_qualification": "UNQUALIFIED",
+    "public_L3_registered": false,
+    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-final/reports/assessment-04554cb85fa844889e58aa2d6f2baf19.json"
+  }
+}

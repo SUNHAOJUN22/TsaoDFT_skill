@@ -4,6 +4,16 @@ always_load:
 - references/14-validation-status.md
 - references/21-evidence-reporting.md
 routes:
+  orca:
+    triggers:
+    - ORCA
+    - EnGrad
+    - ORCA input
+    - ORCA output
+    load:
+    - references/30-orca-adapter.md
+    - references/24-validation-checklist.md
+    - references/26-engine-routing.md
   plan:
     triggers:
     - plan

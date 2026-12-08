@@ -6,7 +6,7 @@
   "required": ["schema_version", "engine", "engine_version", "parser_version", "source_artifact", "normal_termination", "fatal_marker", "electronic_converged", "geometry_converged", "parser_accepted", "parser_acceptance_reasons", "energy", "forces", "stress", "scf_iterations", "elapsed_time_s", "warnings", "failed_stage", "scientific_acceptance", "job_index"],
   "properties": {
     "schema_version": {"const": "1.0"},
-    "engine": {"enum": ["gaussian", "vasp", "quantum-espresso", "cp2k"]},
+    "engine": {"enum": ["gaussian", "orca", "vasp", "quantum-espresso", "cp2k"]},
     "engine_version": {"type": ["string", "null"]},
     "parser_version": {"type": "string", "minLength": 1},
     "source_artifact": {

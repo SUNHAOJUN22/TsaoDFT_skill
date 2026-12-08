@@ -1,5 +1,11 @@
 schema_version: 1
 entries:
+  - path: scripts/orca_validation.py
+    test_id: B404
+    reason: subprocess is used only by the explicit run phase after fixed-protocol, binary-hash and existing signed-manifest verification; preparation never launches an engine.
+  - path: scripts/orca_validation.py
+    test_id: B603
+    reason: execution uses the reviewed absolute ORCA driver with a fixed job.inp argument and shell disabled; Windows timeout cleanup uses the absolute System32 taskkill executable and the child PID.
   - path: scripts/benchmark_performance.py
     test_id: B404
     reason: subprocess is used only for controlled local benchmark fixtures; no user command string is executed.

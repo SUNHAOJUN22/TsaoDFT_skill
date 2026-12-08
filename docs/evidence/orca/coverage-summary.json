@@ -1,0 +1,597 @@
+{
+  "ok": true,
+  "runner": "pytest-importlib",
+  "total": {
+    "statement": 93.14,
+    "branch": 83.65
+  },
+  "thresholds": {
+    "total_statement": 90.0,
+    "total_branch": 80.0,
+    "core_statement": 100.0,
+    "core_branch": 95.0
+  },
+  "trust_core": {
+    "skills/tsao-dft-hpc-provenance/scripts/shell_contract.py": {
+      "statement": 100.0,
+      "branch": 100.0,
+      "statements": 162,
+      "missing_statements": 0,
+      "branches": 72,
+      "missing_branches": 0,
+      "missing_lines": [],
+      "missing_branch_arcs": {}
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/trust_boundary.py": {
+      "statement": 100.0,
+      "branch": 100.0,
+      "statements": 186,
+      "missing_statements": 0,
+      "branches": 78,
+      "missing_branches": 0,
+      "missing_lines": [],
+      "missing_branch_arcs": {}
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py": {
+      "statement": 100.0,
+      "branch": 100.0,
+      "statements": 394,
+      "missing_statements": 0,
+      "branches": 152,
+      "missing_branches": 0,
+      "missing_lines": [],
+      "missing_branch_arcs": {}
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/benchmark_bridge.py": {
+      "statement": 100.0,
+      "branch": 100.0,
+      "statements": 264,
+      "missing_statements": 0,
+      "branches": 112,
+      "missing_branches": 0,
+      "missing_lines": [],
+      "missing_branch_arcs": {}
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/generate_job_script.py": {
+      "statement": 100.0,
+      "branch": 100.0,
+      "statements": 248,
+      "missing_statements": 0,
+      "branches": 108,
+      "missing_branches": 0,
+      "missing_lines": [],
+      "missing_branch_arcs": {}
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/validate_hpc_manifest.py": {
+      "statement": 100.0,
+      "branch": 99.38,
+      "statements": 268,
+      "missing_statements": 0,
+      "branches": 160,
+      "missing_branches": 1,
+      "missing_lines": [],
+      "missing_branch_arcs": {
+        "265": [
+          267
+        ]
+      }
+    }
+  },
+  "failures": [],
+  "orca_files": {
+    "scripts/orca_validation.py": {
+      "statement": 87.05,
+      "branch": 76.67,
+      "statements": 633,
+      "missing_statements": 82,
+      "branches": 270,
+      "missing_branches": 63,
+      "missing_lines": [
+        89,
+        105,
+        106,
+        250,
+        252,
+        259,
+        406,
+        412,
+        419,
+        425,
+        429,
+        431,
+        459,
+        508,
+        511,
+        519,
+        520,
+        521,
+        528,
+        529,
+        530,
+        532,
+        533,
+        534,
+        541,
+        576,
+        588,
+        626,
+        627,
+        628,
+        629,
+        630,
+        631,
+        632,
+        633,
+        634,
+        635,
+        641,
+        642,
+        643,
+        707,
+        722,
+        786,
+        788,
+        809,
+        812,
+        816,
+        843,
+        849,
+        858,
+        871,
+        883,
+        889,
+        894,
+        903,
+        905,
+        907,
+        914,
+        926,
+        929,
+        936,
+        938,
+        976,
+        977,
+        982,
+        985,
+        1000,
+        1005,
+        1007,
+        1017,
+        1023,
+        1033,
+        1089,
+        1155,
+        1166,
+        1170,
+        1174,
+        1183,
+        1203,
+        1204,
+        1205,
+        1270
+      ],
+      "missing_branch_arcs": {
+        "88": [
+          89
+        ],
+        "249": [
+          250
+        ],
+        "251": [
+          252
+        ],
+        "258": [
+          259
+        ],
+        "405": [
+          406
+        ],
+        "411": [
+          412
+        ],
+        "418": [
+          419
+        ],
+        "424": [
+          425
+        ],
+        "428": [
+          429
+        ],
+        "430": [
+          431
+        ],
+        "458": [
+          459
+        ],
+        "507": [
+          508
+        ],
+        "510": [
+          511
+        ],
+        "519": [
+          520,
+          532
+        ],
+        "528": [
+          529,
+          534
+        ],
+        "540": [
+          541
+        ],
+        "575": [
+          576
+        ],
+        "584": [
+          588
+        ],
+        "628": [
+          629,
+          636
+        ],
+        "706": [
+          707
+        ],
+        "717": [
+          722
+        ],
+        "785": [
+          786
+        ],
+        "787": [
+          788
+        ],
+        "808": [
+          809
+        ],
+        "811": [
+          812
+        ],
+        "815": [
+          816
+        ],
+        "839": [
+          843
+        ],
+        "844": [
+          849
+        ],
+        "851": [
+          858
+        ],
+        "864": [
+          871
+        ],
+        "880": [
+          883
+        ],
+        "885": [
+          889
+        ],
+        "890": [
+          894
+        ],
+        "896": [
+          903
+        ],
+        "904": [
+          905
+        ],
+        "906": [
+          907
+        ],
+        "908": [
+          914
+        ],
+        "925": [
+          926
+        ],
+        "928": [
+          929
+        ],
+        "931": [
+          936
+        ],
+        "937": [
+          938
+        ],
+        "970": [
+          976
+        ],
+        "981": [
+          982
+        ],
+        "984": [
+          985
+        ],
+        "988": [
+          1000
+        ],
+        "1004": [
+          1005
+        ],
+        "1006": [
+          1007
+        ],
+        "1011": [
+          1017
+        ],
+        "1022": [
+          1023
+        ],
+        "1026": [
+          1033
+        ],
+        "1063": [
+          1072
+        ],
+        "1077": [
+          1108
+        ],
+        "1088": [
+          1089
+        ],
+        "1154": [
+          1155
+        ],
+        "1165": [
+          1166
+        ],
+        "1169": [
+          1170
+        ],
+        "1173": [
+          1174
+        ],
+        "1182": [
+          1183
+        ],
+        "1255": [
+          1260
+        ],
+        "1269": [
+          1270
+        ]
+      }
+    },
+    "skills/tsao-dft-hpc-provenance/scripts/orca_output.py": {
+      "statement": 94.48,
+      "branch": 90.37,
+      "statements": 489,
+      "missing_statements": 27,
+      "branches": 270,
+      "missing_branches": 26,
+      "missing_lines": [
+        235,
+        338,
+        346,
+        370,
+        371,
+        375,
+        376,
+        384,
+        385,
+        398,
+        400,
+        401,
+        507,
+        534,
+        536,
+        543,
+        558,
+        577,
+        621,
+        622,
+        627,
+        645,
+        661,
+        664,
+        684,
+        685,
+        746
+      ],
+      "missing_branch_arcs": {
+        "234": [
+          235
+        ],
+        "337": [
+          338
+        ],
+        "345": [
+          346
+        ],
+        "369": [
+          370
+        ],
+        "374": [
+          375
+        ],
+        "383": [
+          384
+        ],
+        "397": [
+          398
+        ],
+        "399": [
+          400
+        ],
+        "493": [
+          495
+        ],
+        "499": [
+          501
+        ],
+        "506": [
+          507
+        ],
+        "533": [
+          534
+        ],
+        "535": [
+          536
+        ],
+        "542": [
+          543
+        ],
+        "557": [
+          558
+        ],
+        "576": [
+          577
+        ],
+        "620": [
+          621
+        ],
+        "621": [
+          617,
+          622
+        ],
+        "624": [
+          617
+        ],
+        "626": [
+          627
+        ],
+        "644": [
+          645
+        ],
+        "660": [
+          661
+        ],
+        "663": [
+          664
+        ],
+        "683": [
+          684
+        ],
+        "745": [
+          746
+        ]
+      }
+    },
+    "skills/tsao-dft-researcher/scripts/parse_orca.py": {
+      "statement": 63.33,
+      "branch": 50.0,
+      "statements": 30,
+      "missing_statements": 11,
+      "branches": 6,
+      "missing_branches": 3,
+      "missing_lines": [
+        17,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        43
+      ],
+      "missing_branch_arcs": {
+        "13": [
+          15
+        ],
+        "16": [
+          17
+        ],
+        "42": [
+          43
+        ]
+      }
+    },
+    "skills/tsao-dft-researcher/scripts/preflight_orca_input.py": {
+      "statement": 93.85,
+      "branch": 90.12,
+      "statements": 358,
+      "missing_statements": 22,
+      "branches": 172,
+      "missing_branches": 17,
+      "missing_lines": [
+        208,
+        209,
+        245,
+        246,
+        289,
+        292,
+        293,
+        343,
+        369,
+        376,
+        378,
+        451,
+        483,
+        484,
+        485,
+        489,
+        490,
+        536,
+        583,
+        584,
+        585,
+        586
+      ],
+      "missing_branch_arcs": {
+        "244": [
+          245
+        ],
+        "288": [
+          289
+        ],
+        "291": [
+          292
+        ],
+        "342": [
+          343
+        ],
+        "368": [
+          369
+        ],
+        "375": [
+          376
+        ],
+        "377": [
+          378
+        ],
+        "390": [
+          392
+        ],
+        "450": [
+          451
+        ],
+        "488": [
+          489
+        ],
+        "507": [
+          501
+        ],
+        "535": [
+          536
+        ],
+        "580": [
+          583
+        ],
+        "584": [
+          585,
+          587
+        ],
+        "585": [
+          584,
+          586
+        ]
+      }
+    }
+  },
+  "units": {
+    "suites": 9,
+    "passed": 1971,
+    "failed_suites": 0,
+    "skipped": 4,
+    "subtests_passed": 1117,
+    "raw_summary": "Suites: 9  Tests: 1971  Failed suites: 0"
+  },
+  "full_log_sha256": "091f00fc100a4159c089ea5fe8e1e62bd47e2462280887d63ac0ab491876e44e"
+}

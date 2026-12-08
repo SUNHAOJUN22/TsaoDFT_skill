@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import yaml
@@ -27,7 +28,7 @@ from shell_contract import (  # noqa: E402 -- standalone Skill import contract
     verify_signed_attestation,
 )
 
-ENGINES = {"gaussian", "vasp", "quantum-espresso", "cp2k", "generic"}
+ENGINES = {"gaussian", "orca", "vasp", "quantum-espresso", "cp2k", "generic"}
 SCHED = {"local", "slurm", "pbs"}
 APPROVAL = {"pending", "approved", "rejected", "not_required"}
 LEVELS = {"L0_REFERENCE", "L1_HANDOFF", "L2_VALIDATED_ADAPTER", "L3_EXECUTION_TESTED"}
@@ -144,6 +145,35 @@ def _validate_commands(manifest: dict[str, Any], errors: list[str]) -> None:
             errors.append(f"{name}.run_in_job must be boolean")
 
 
+def _validate_orca(manifest: dict[str, Any], resources: dict[str, Any], errors: list[str]) -> None:
+    """ORCA starts its own MPI modules; validate a single-node CPU driver."""
+
+    executable = manifest.get("executable")
+    if not isinstance(executable, str) or not executable or any(ord(c) < 32 or ord(c) == 127 for c in executable):
+        errors.append("ORCA executable must be a non-empty absolute path without control characters")
+    else:
+        path = PureWindowsPath(executable) if PureWindowsPath(executable).is_absolute() else PurePosixPath(executable)
+        if not path.is_absolute() or ".." in path.parts or path.name.lower() not in {"orca", "orca.exe"}:
+            errors.append("ORCA executable must be the absolute path to orca or orca.exe")
+    if manifest.get("launcher") not in (None, ""):
+        errors.append("ORCA driver must not be wrapped by mpirun, mpiexec, srun or another launcher")
+    if resources.get("nodes") != 1:
+        errors.append("ORCA L2 execution adapter currently supports one node")
+    if resources.get("gpus_per_node", resources.get("gpus", 0)) != 0:
+        errors.append("ORCA L2 execution adapter is CPU-only")
+    orca = manifest.get("orca")
+    if not isinstance(orca, dict):
+        errors.append("ORCA manifest requires orca.nprocs and orca.maxcore_mb_per_process")
+        return
+    nprocs = integer(orca.get("nprocs"), "orca.nprocs", errors, 1)
+    maxcore = integer(orca.get("maxcore_mb_per_process"), "orca.maxcore_mb_per_process", errors, 1)
+    if resources.get("tasks_per_node") != nprocs or resources.get("cpus_per_task") != 1:
+        errors.append("ORCA resources must allocate nprocs tasks and one CPU per task; PAL launches the modules")
+    memory = resources.get("memory_gb")
+    if isinstance(memory, (int, float)) and not isinstance(memory, bool) and nprocs * maxcore > 0.75 * memory * 1000:
+        errors.append("ORCA maxcore times nprocs exceeds 75% of allocated memory")
+
+
 def _validate_approval(manifest: dict[str, Any], errors: list[str], approval_root: Path | None) -> None:
     if manifest.get("approval") not in {"approved", "not_required"}:
         return
@@ -219,7 +249,8 @@ def validate(data: dict[str, Any], *, approval_root: Path | None = None) -> tupl
     if data.get("support_level") not in LEVELS:
         errors.append("invalid support_level")
     safe_scalar(data.get("job_id"), "job_id", errors, job_name=True)
-    safe_scalar(data.get("executable"), "executable", errors)
+    if data.get("engine") != "orca":
+        safe_scalar(data.get("executable"), "executable", errors)
     safe_relative_path(data.get("input"), "input", errors, allow_dot=False)
     safe_relative_path(data.get("workdir"), "workdir", errors)
     resources = data.get("resources")
@@ -234,8 +265,10 @@ def validate(data: dict[str, Any], *, approval_root: Path | None = None) -> tupl
         if tasks_per_node * cpus_per_task > cpus_per_node:
             errors.append("tasks_per_node * cpus_per_task exceeds cpus_per_node")
     memory = resources.get("memory_gb")
-    if isinstance(memory, bool) or not isinstance(memory, (int, float)) or memory <= 0:
+    if isinstance(memory, bool) or not isinstance(memory, (int, float)) or not math.isfinite(memory) or memory <= 0:
         errors.append("resources.memory_gb must be positive numeric")
+    if data.get("engine") == "orca":
+        _validate_orca(data, resources, errors)
     if not re.fullmatch(r"(?:\d+-)?\d{1,3}:\d{2}:\d{2}", str(resources.get("walltime", ""))):
         errors.append("resources.walltime must be HH:MM:SS or D-HH:MM:SS")
     for field in ("partition", "queue"):

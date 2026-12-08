@@ -10,7 +10,7 @@
 
 ## Toward 0.5
 
-- ORCA and Psi4 deterministic adapters;
+- ORCA real-engine execution qualification and extended ECP/TS/IRC/TDDFT parsing; Psi4 deterministic adapters;
 - phonopy finite-displacement campaign adapter;
 - Bader/LOBSTER/VASPKIT result validators without vendoring third-party software;
 - uncertainty propagation across energy expressions and microkinetic models;

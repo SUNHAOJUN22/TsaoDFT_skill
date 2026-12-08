@@ -39,6 +39,7 @@ flowchart LR
 |---|---|---|
 | 分子和周期几何检查 | [inspect_xyz.py](skills/tsao-structure-prep/scripts/inspect_xyz.py)、[neighbor_list.py](skills/tsao-structure-prep/scripts/neighbor_list.py) | 接触、距离、确定性邻居对；XYZ 不足以推断电荷、多重度或化学合理性 |
 | 分子输入与输出 | [preflight_gaussian_input.py](skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py)、[parse_gaussian.py](skills/tsao-dft-researcher/scripts/parse_gaussian.py) | 方法、终止、最终作业、频率/轨道等可观察记录；TS 和机理仍需独立审核 |
+| ORCA 分子适配器 | [输入预检](skills/tsao-dft-researcher/scripts/preflight_orca_input.py)、[输出与梯度解析](skills/tsao-dft-researcher/scripts/parse_orca.py)、[真实验证方案](docs/ORCA_REAL_VALIDATION.md) | L2 受限 Cartesian HF/DFT：SP/EnGrad/Opt/Freq/OptFreq；30 次真实计算的准备、执行与验收入口，当前真实运行 NOT_RUN |
 | 周期输入与输出 | [周期脚本](skills/tsao-periodic-dft-materials/scripts/) | VASP/QE/CP2K 预检、最终作业解析、收敛系列；原始引擎和赝势不在仓库中 |
 | 反应速率与区间 | [eyring_rates.py](skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py)、[propagate_barrier_uncertainty.py](skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py) | 显式标准态的 Eyring 参考速率、给定势垒界限的传播；不自动验证机理 |
 | 数据与 Ridge 基线 | [train_ridge_baseline.py](skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py) | 分组隔离、训练集标准化、primal/dual 求解、预测表、模型卡；训练成功保持 `UNQUALIFIED` |
@@ -84,6 +85,11 @@ python skills/tsao-periodic-dft-materials/scripts/parse_vasp.py \
 ```
 
 上面读取的是合成输入与合成日志，没有启动 Gaussian/VASP。真实 Gaussian 日志使用 `parse_gaussian.py` 的位置参数和 `--json`；QE/CP2K 分别使用 `parse_qe.py`、`parse_cp2k.py` 的输出文件位置参数。共享 [engine_parser_contract.py](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py) 是 Python 导入 API，**没有 `--engine gaussian` 命令行入口**，不能把“执行后无输出”当作解析成功。
+
+ORCA 使用独立的 `preflight_orca_input.py` 与 `parse_orca.py`，例如
+`python skills/tsao-dft-researcher/scripts/parse_orca.py job.out --task engrad --engrad job.engrad --json`。
+先按[支持范围](skills/tsao-dft-researcher/references/30-orca-adapter.md)核对方法与输入，
+再用[真实验证方案](docs/ORCA_REAL_VALIDATION.md)准备完整验证包。解析器分别记录终止、SCF、几何、频率和梯度检查结果。
 
 周期公开解析器逐行有界读取：每行最多 1 MiB、文件最多 1 GiB、最多 10,000 个作业。最终作业开始时重置能量、版本和收敛字段；空尾作业不会借用前一作业的成功记录。`source_complete=false` 表示哈希只覆盖已消费字节，不能认证完整源工件。终止/SCF 通过也不保证全部性质齐全；`scientific_acceptance` 继续等待科学审核。
 

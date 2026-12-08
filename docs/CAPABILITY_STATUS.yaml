@@ -20,6 +20,25 @@ capabilities:
   - parse_gaussian.py
   external_requirements:
   - Gaussian 16 for real execution
+- id: orca_molecular_dft
+  skill: tsao-dft-researcher
+  status: implemented_selected_fields
+  support_level: L2_VALIDATED_ADAPTER
+  scripts:
+  - preflight_orca_input.py
+  - parse_orca.py
+  tests:
+  - tests/test_orca_preflight.py
+  - tests/test_orca_parser.py
+  - tests/test_orca_integration.py
+  - tests/test_orca_bridge_evidence.py
+  - tests/test_orca_validation.py
+  real_execution_status: NOT_RUN
+  validation_protocol: docs/ORCA_REAL_VALIDATION.md
+  external_requirements:
+  - Legal ORCA 5/6 installation for real execution; first qualification targets a pinned ORCA 6.1 build
+  - Matching OpenMPI on Linux or MS-MPI on Windows for PAL2
+  - Immutable raw outputs and independent review before scoped L3 registration
 - id: multiwfn_semantic_recipe
   skill: tsao-dft-researcher
   status: implemented_validation
@@ -112,6 +131,8 @@ capabilities:
   - collect_optional_metrics.py
   - performance_evidence.py
   - build_benchmark_result_from_gaussian.py
+  - build_benchmark_result_from_orca.py
+  - orca_output.py
   - build_benchmark_result_from_vasp.py
   - build_benchmark_result_from_qe.py
   - build_benchmark_result_from_cp2k.py

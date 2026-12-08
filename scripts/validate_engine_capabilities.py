@@ -19,6 +19,7 @@ HPC = ROOT / "skills" / "tsao-dft-hpc-provenance"
 MODULE_PATH = HPC / "scripts" / "engine_capability.py"
 SCHEMA_PATH = HPC / "templates" / "engine-capability.schema.json"
 TEMPLATES = {
+    "orca": HPC / "templates" / "orca-engine-capability.yaml",
     "vasp": HPC / "templates" / "vasp-engine-capability.yaml",
     "quantum-espresso": HPC / "templates" / "quantum-espresso-engine-capability.yaml",
     "cp2k": HPC / "templates" / "cp2k-engine-capability.yaml",

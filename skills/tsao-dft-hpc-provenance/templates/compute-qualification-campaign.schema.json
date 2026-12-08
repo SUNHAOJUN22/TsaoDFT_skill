@@ -20,7 +20,7 @@
     "campaign_id": {"type": "string", "minLength": 1},
     "benchmark_plan_id": {"type": "string", "minLength": 1},
     "engine": {
-      "enum": ["gaussian", "vasp", "quantum-espresso", "cp2k", "generic", "ml-surrogate"]
+      "enum": ["gaussian", "orca", "vasp", "quantum-espresso", "cp2k", "generic", "ml-surrogate"]
     },
     "participants": {
       "type": "array",

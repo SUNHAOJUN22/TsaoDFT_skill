@@ -18,7 +18,7 @@
   "properties": {
     "schema_version": {"const": "1.0"},
     "capability_id": {"type": "string", "minLength": 1},
-    "engine": {"enum": ["vasp", "quantum-espresso", "cp2k"]},
+    "engine": {"enum": ["vasp", "quantum-espresso", "cp2k", "orca"]},
     "executable_name": {"type": "string", "minLength": 1},
     "engine_version": {"$ref": "#/$defs/valueOrUnavailable"},
     "build": {
@@ -90,6 +90,13 @@
     }
   },
   "allOf": [
+    {
+      "if": {"properties": {"engine": {"const": "orca"}}},
+      "then": {"properties": {
+        "executable_name": {"enum": ["orca", "orca.exe"]},
+        "accelerator": {"properties": {"backend": {"const": "cpu"}, "enabled": {"const": false}, "gpu_vendor": {"const": "none"}}}
+      }}
+    },
     {
       "if": {"properties": {"engine": {"const": "vasp"}}},
       "then": {"properties": {"executable_name": {"enum": ["vasp_std", "vasp_gam", "vasp_ncl"]}}}

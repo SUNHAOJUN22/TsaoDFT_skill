@@ -1,0 +1,221 @@
+{
+  "schema_version": "tsao-dft.executed-quality-gates/1",
+  "run_id": "67d0c2b294cc49dba8b6d613592001b7",
+  "github_sha": null,
+  "github_run_id": null,
+  "github_run_attempt": null,
+  "acceptance_state": "SOFTWARE_GATES_PASSED",
+  "scope": "this quality-gate process only; not all CI jobs",
+  "external_execution": "NOT_EVALUATED",
+  "scientific_approval": "NOT_EVALUATED",
+  "required_stages": [
+    "demo assets",
+    "dependency contract",
+    "CI constraints",
+    "acceleration contracts",
+    "benchmark contract",
+    "acceleration registry",
+    "engine capabilities",
+    "compute qualification",
+    "compute contract evidence",
+    "compute architecture audit",
+    "release acceptance",
+    "packaging model",
+    "catalog",
+    "Agent eval contracts",
+    "governance",
+    "capability claims",
+    "secret patterns",
+    "ignore markers",
+    "AI assets",
+    "README visuals",
+    "README links",
+    "Ruff lint",
+    "Ruff format",
+    "mypy",
+    "trust-boundary strict mypy",
+    "coverage",
+    "Bandit",
+    "repository",
+    "unit tests"
+  ],
+  "ok": true,
+  "python": "3.12.16",
+  "seconds": 325.353,
+  "stages": [
+    {
+      "stage": "demo assets",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "dependency contract",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "CI constraints",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "acceleration contracts",
+      "returncode": 0,
+      "seconds": 0.265,
+      "timed_out": false
+    },
+    {
+      "stage": "benchmark contract",
+      "returncode": 0,
+      "seconds": 0.466,
+      "timed_out": false
+    },
+    {
+      "stage": "acceleration registry",
+      "returncode": 0,
+      "seconds": 0.115,
+      "timed_out": false
+    },
+    {
+      "stage": "engine capabilities",
+      "returncode": 0,
+      "seconds": 0.217,
+      "timed_out": false
+    },
+    {
+      "stage": "compute qualification",
+      "returncode": 0,
+      "seconds": 0.366,
+      "timed_out": false
+    },
+    {
+      "stage": "compute contract evidence",
+      "returncode": 0,
+      "seconds": 0.719,
+      "timed_out": false
+    },
+    {
+      "stage": "compute architecture audit",
+      "returncode": 0,
+      "seconds": 1.022,
+      "timed_out": false
+    },
+    {
+      "stage": "release acceptance",
+      "returncode": 0,
+      "seconds": 0.215,
+      "timed_out": false
+    },
+    {
+      "stage": "packaging model",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "catalog",
+      "returncode": 0,
+      "seconds": 0.114,
+      "timed_out": false
+    },
+    {
+      "stage": "Agent eval contracts",
+      "returncode": 0,
+      "seconds": 0.114,
+      "timed_out": false
+    },
+    {
+      "stage": "governance",
+      "returncode": 0,
+      "seconds": 0.115,
+      "timed_out": false
+    },
+    {
+      "stage": "capability claims",
+      "returncode": 0,
+      "seconds": 0.115,
+      "timed_out": false
+    },
+    {
+      "stage": "secret patterns",
+      "returncode": 0,
+      "seconds": 1.171,
+      "timed_out": false
+    },
+    {
+      "stage": "ignore markers",
+      "returncode": 0,
+      "seconds": 0.115,
+      "timed_out": false
+    },
+    {
+      "stage": "AI assets",
+      "returncode": 0,
+      "seconds": 0.115,
+      "timed_out": false
+    },
+    {
+      "stage": "README visuals",
+      "returncode": 0,
+      "seconds": 0.265,
+      "timed_out": false
+    },
+    {
+      "stage": "README links",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "Ruff lint",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "Ruff format",
+      "returncode": 0,
+      "seconds": 0.064,
+      "timed_out": false
+    },
+    {
+      "stage": "mypy",
+      "returncode": 0,
+      "seconds": 15.457,
+      "timed_out": false
+    },
+    {
+      "stage": "trust-boundary strict mypy",
+      "returncode": 0,
+      "seconds": 2.071,
+      "timed_out": false
+    },
+    {
+      "stage": "coverage",
+      "returncode": 0,
+      "seconds": 205.039,
+      "timed_out": false
+    },
+    {
+      "stage": "Bandit",
+      "returncode": 0,
+      "seconds": 3.281,
+      "timed_out": false
+    },
+    {
+      "stage": "repository",
+      "returncode": 0,
+      "seconds": 2.823,
+      "timed_out": false
+    },
+    {
+      "stage": "unit tests",
+      "returncode": 0,
+      "seconds": 90.721,
+      "timed_out": false
+    }
+  ]
+}

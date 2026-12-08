@@ -35,6 +35,7 @@ RUNTIME = ROOT / "skills/tsao-dft-hpc-provenance/scripts"
             "parse_gaussian.py",
             "tests/fixtures/rich.log",
             [
+                "orca_output.py",
                 "engine_parser_contract_v4.py",
                 "_load_v18_core.py",
                 "scientific_contracts_core_v18.py",

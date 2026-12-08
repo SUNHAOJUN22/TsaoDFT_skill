@@ -55,6 +55,7 @@
         "name": {
           "enum": [
             "gaussian",
+            "orca",
             "vasp",
             "quantum-espresso",
             "cp2k",

@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -89,6 +91,117 @@ def _artifact_path(artifact_root: Path, output_artifact: Path, missing: list[str
         missing.append("output artifact escapes artifact root")
         return source, output_artifact.name
     return source, relative
+
+
+def _orca_force_artifact(
+    parser_result: dict[str, Any], artifact_root: Path, source_path: Path, missing: list[str]
+) -> dict[str, str] | None:
+    """Bind imported ORCA forces to the complete, unchanged sibling .engrad."""
+    try:
+        gradient = parser_result.get("engrad")
+        if (
+            not isinstance(gradient, dict)
+            or gradient.get("source_complete") is not True
+            or gradient.get("parser_accepted") is not True
+        ):
+            raise ValueError("complete, accepted rich .engrad metadata is required")
+        metadata = gradient.get("source_artifact")
+        if not isinstance(metadata, dict):
+            raise ValueError(".engrad source artifact metadata is required")
+        name = metadata.get("path")
+        if (
+            not isinstance(name, str)
+            or not name.lower().endswith(".engrad")
+            or any(character in name for character in "/\\:")
+            or any(ord(character) < 32 or ord(character) == 127 for character in name)
+        ):
+            raise ValueError(".engrad path must be a plain sibling filename")
+        digest = metadata.get("sha256")
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError(".engrad source SHA-256 is missing or invalid")
+        path = source_path.parent / name
+        resolved = path.resolve()
+        relative = resolved.relative_to(artifact_root.resolve()).as_posix()
+        if path.is_symlink() or resolved.parent != source_path.parent or not resolved.is_file():
+            raise ValueError(".engrad must exist beside the output without a symlink")
+        task = parser_result.get("task")
+        if task not in ("sp", "engrad", "opt", "freq", "optfreq"):
+            raise ValueError("rich parser task is unavailable or unsupported")
+        module_path = Path(__file__).with_name("orca_output.py")
+        spec = importlib.util.spec_from_file_location("tsao_orca_bridge_evidence", module_path)
+        if spec is None or spec.loader is None:
+            raise ValueError("ORCA parser implementation is unavailable")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        # Reparse both sources so even a forged summary cannot certify forces
+        # from another energy, geometry, task, or incomplete/unsupported output.
+        observed: dict[str, Any] = module.parse(source_path, task=task, engrad_path=resolved)
+        observed_gradient = observed.get("engrad") or {}
+        if observed.get("source_complete") is not True or observed.get("parser_accepted") is not True:
+            raise ValueError("raw ORCA output/.engrad does not pass the task parser")
+        if (
+            not observed_gradient.get("atomic_numbers")
+            or not observed_gradient.get("coordinates_bohr")
+            or not observed.get("final_coordinates_angstrom")
+        ):
+            raise ValueError("full .engrad atom-order/coordinate evidence is required")
+        output_metadata = parser_result.get("source_artifact")
+        if (
+            not isinstance(output_metadata, dict)
+            or observed.get("source_sha256") != output_metadata.get("sha256")
+            or observed_gradient.get("source_sha256") != digest
+        ):
+            raise ValueError("raw output/.engrad SHA-256 does not match imported metadata")
+        gradient_fields = (
+            "source_sha256",
+            "source_bytes",
+            "source_complete",
+            "parser_accepted",
+            "atom_count",
+            "energy_hartree",
+            "gradients",
+            "forces",
+            "atomic_numbers",
+            "coordinates_bohr",
+        )
+        if any(gradient.get(key) != observed_gradient.get(key) for key in gradient_fields):
+            raise ValueError(".engrad observations differ from the complete raw artifact")
+        main_fields = (
+            "source_complete",
+            "atom_count",
+            "energy",
+            "energy_hartree",
+            "forces",
+            "gradients",
+            "atomic_symbols",
+            "final_coordinates_angstrom",
+        )
+        if any(parser_result.get(key) != observed.get(key) for key in main_fields):
+            raise ValueError("supplied ORCA observables differ from the bound raw output/.engrad")
+        return {"path": relative, "sha256": digest}
+    except (OSError, ValueError) as exc:
+        missing.append(f"ORCA force evidence: {exc}")
+        return None
+
+
+def _orca_measurement(
+    metrics: dict[str, Any], key: str, missing: list[str], *, integer: bool = False
+) -> float | int | None:
+    """Unmeasured ORCA runtime quantities remain null, never synthetic zero."""
+    value = metrics.get(key)
+    try:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+            or (integer and not isinstance(value, int))
+        ):
+            raise ValueError("a finite nonnegative measurement is required")
+        return value if integer else float(value)
+    except (ValueError, OverflowError):
+        missing.append(f"performance.{key} is unavailable or invalid")
+        return None
 
 
 def build_record(
@@ -184,6 +297,21 @@ def build_record(
     energy = (parser_result.get("energy") or {}).get("value")
     forces = (parser_result.get("forces") or {}).get("values")
     stress = (parser_result.get("stress") or {}).get("values")
+    artifacts = [{"path": relative_output, "sha256": artifact_sha}]
+    if engine == "orca" and forces is not None:
+        gradient_artifact = _orca_force_artifact(parser_result, artifact_root, source_path, missing)
+        if gradient_artifact is None:
+            parser_binding_valid = False
+        else:
+            artifacts.append(gradient_artifact)
+    if engine == "orca":
+        cpu_time = _orca_measurement(scheduler_metrics, "cpu_time_s", missing)
+        host_memory = _orca_measurement(scheduler_metrics, "peak_host_memory_mb", missing)
+        io_bytes = _orca_measurement(scheduler_metrics, "io_bytes", missing, integer=True)
+    else:
+        cpu_time = float(scheduler_metrics.get("cpu_time_s") or 0.0)
+        host_memory = float(scheduler_metrics.get("peak_host_memory_mb") or 0.0)
+        io_bytes = int(scheduler_metrics.get("io_bytes") or 0)
     model_identity = {
         "functional": str(model.get("method") or "MISSING"),
         "basis_or_pseudopotential": str(model.get("basis_or_pseudopotential") or "MISSING"),
@@ -289,16 +417,16 @@ def build_record(
         },
         "performance": {
             "wall_time_s": float(wall_time),
-            "cpu_time_s": float(scheduler_metrics.get("cpu_time_s") or 0.0),
+            "cpu_time_s": cpu_time,
             "scf_iterations": parser_result.get("scf_iterations"),
-            "peak_host_memory_mb": float(scheduler_metrics.get("peak_host_memory_mb") or 0.0),
+            "peak_host_memory_mb": host_memory,
             "peak_device_memory_mb": None,
             "cpu_utilization_percent": None,
             "gpu_utilization_percent": None,
-            "io_bytes": int(scheduler_metrics.get("io_bytes") or 0),
+            "io_bytes": io_bytes,
             "energy_joules": scheduler_metrics.get("energy_joules"),
         },
-        "artifacts": [{"path": relative_output, "sha256": artifact_sha}],
+        "artifacts": artifacts,
         "evidence_source": {
             "kind": "real-engine" if not missing else "imported-unverified",
             "source_id": run_id if run_id != "MISSING" else source_path.name,

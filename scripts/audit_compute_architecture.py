@@ -102,6 +102,7 @@ ENGINE_TOKENS = {
     "g16",
     "g09",
     "gaussian",
+    "orca",
     "pw.x",
     "quantum-espresso",
     "srun",

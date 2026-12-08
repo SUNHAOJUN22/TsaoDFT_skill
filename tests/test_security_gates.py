@@ -14,6 +14,8 @@ EXPECTED_BANDIT_ALLOWANCES = {
     ("scripts/benchmark_performance.py", "B603"),
     ("scripts/install.py", "B404"),
     ("scripts/install.py", "B603"),
+    ("scripts/orca_validation.py", "B404"),
+    ("scripts/orca_validation.py", "B603"),
     ("scripts/quality_gate.py", "B404"),
     ("scripts/quality_gate.py", "B603"),
     ("scripts/run_all_tests.py", "B404"),

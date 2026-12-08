@@ -61,6 +61,10 @@ def launcher_argv(manifest: dict[str, Any]) -> list[str]:
     """Return the validated launcher as structured argv."""
 
     launcher = manifest.get("launcher")
+    if manifest.get("engine") == "orca":
+        if launcher not in (None, ""):
+            raise ValueError("ORCA starts its own MPI modules; an external launcher is forbidden")
+        return []
     if isinstance(launcher, dict):
         return [str(item) for item in launcher["argv"]]
     if launcher != "auto":
@@ -302,6 +306,17 @@ def _powershell_process_function() -> list[str]:
         "  if ($Argv.Count -lt 1) { throw 'argv must not be empty' }",
         "  $startInfo = [System.Diagnostics.ProcessStartInfo]::new()",
         "  $startInfo.FileName = $Argv[0]",
+        "  $workingDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath('.')",
+        "  $startInfo.WorkingDirectory = $workingDirectory",
+        "  if ($StandardInputPath.Length -gt 0) {",
+        "    $StandardInputPath = [System.IO.Path]::GetFullPath($StandardInputPath, $workingDirectory)",
+        "  }",
+        "  if ($StandardOutputPath.Length -gt 0) {",
+        "    $StandardOutputPath = [System.IO.Path]::GetFullPath($StandardOutputPath, $workingDirectory)",
+        "  }",
+        "  if ($StandardErrorPath.Length -gt 0) {",
+        "    $StandardErrorPath = [System.IO.Path]::GetFullPath($StandardErrorPath, $workingDirectory)",
+        "  }",
         "  $startInfo.UseShellExecute = $false",
         "  $startInfo.CreateNoWindow = $true",
         "  for ($index = 1; $index -lt $Argv.Count; $index++) {",

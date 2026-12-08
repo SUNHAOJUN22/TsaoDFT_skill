@@ -63,7 +63,7 @@ This Skill owns execution mechanics and performance evidence handling, not scien
 
 ## Deterministic controls
 
-- structured-argv Gaussian/VASP/QE/CP2K job-script generation;
+- structured-argv Gaussian/ORCA/VASP/QE/CP2K job-script generation; ORCA uses an absolute single-node CPU driver with internal PAL, never an external MPI launcher;
 - scheduler/environment/path injection rejection;
 - Manifest-bound execution approval;
 - site-profile validation and non-invoking environment/hardware inventory;
@@ -73,7 +73,7 @@ This Skill owns execution mechanics and performance evidence handling, not scien
 - benchmark-result, Policy, Parser-result and attestation Schemas;
 - JSON/YAML/JSONL/CSV import with artifact SHA-256 and duplicate identity rejection;
 - single-plan scientific/build/hardware/topology isolation;
-- unified Gaussian/VASP/QE/CP2K Parser state machines;
+- unified Gaussian/ORCA/VASP/QE/CP2K Parser state machines;
 - deterministic Parser-to-benchmark bridges;
 - energy/force/stress/property numerical-equivalence gates;
 - robust repeat, outlier, speedup, scaling and resource-cost summaries;

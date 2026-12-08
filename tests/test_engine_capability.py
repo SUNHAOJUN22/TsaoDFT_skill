@@ -79,7 +79,7 @@ class EngineCapabilityTests(unittest.TestCase):
         self.assertTrue(report["ok"], report["errors"])
         self.assertEqual(report["repository_template_state"], "EXTERNAL_HOLD")
         self.assertEqual(report["performance_qualification"], "NOT_ESTABLISHED")
-        self.assertEqual(report["engines"], ["cp2k", "quantum-espresso", "vasp"])
+        self.assertEqual(report["engines"], ["cp2k", "orca", "quantum-espresso", "vasp"])
 
     def test_hold_document_is_valid_but_not_qualified(self) -> None:
         report = capability.validate_document(hold_document())

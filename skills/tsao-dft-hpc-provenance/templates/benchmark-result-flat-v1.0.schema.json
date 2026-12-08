@@ -110,7 +110,8 @@
     "run_id": {"$ref": "#/$defs/identifier"},
     "benchmark_plan_id": {"$ref": "#/$defs/identifier"},
     "candidate_id": {"$ref": "#/$defs/identifier"},
-    "engine": {"enum": ["gaussian", "vasp", "quantum-espresso", "cp2k", "ml-surrogate"]},
+    "engine": {"enum": ["gaussian",
+            "orca", "vasp", "quantum-espresso", "cp2k", "ml-surrogate"]},
     "engine_version": {"type": ["string", "null"], "minLength": 1},
     "build_fingerprint": {
       "oneOf": [{"$ref": "#/$defs/buildFingerprint"}, {"type": "null"}]

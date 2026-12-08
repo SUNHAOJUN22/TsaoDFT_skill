@@ -43,6 +43,8 @@ RULES: list[tuple[str, list[str]]] = [
         "tsao-dft-researcher",
         [
             r"Gaussian",
+            r"\bORCA\b",
+            r"\bEnGrad\b",
             r"TDDFT",
             r"Multiwfn",
             r"HOMO",

@@ -1,0 +1,18 @@
+SYNTHETIC SOFTWARE TEST — NOT SCIENTIFIC DATA
+* O   R   C   A *
+Program Version 6.1.0 - RELEASE -
+INPUT FILE
+| 1> ! PBE def2-SVP SP
+| 2> * xyz 0 1
+****END OF INPUT****
+Number of atoms 3
+CARTESIAN COORDINATES (ANGSTROEM)
+---------------------------------
+O 0.0 0.0 0.0
+H 0.0 0.0 1.0
+H 1.0 0.0 0.0
+
+* SCF CONVERGED AFTER 10 CYCLES *
+FINAL SINGLE POINT ENERGY -76.125
+****ORCA TERMINATED NORMALLY****
+TOTAL RUN TIME: 0 days 0 hours 1 minutes 2 seconds 300 msec

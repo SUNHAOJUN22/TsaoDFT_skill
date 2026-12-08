@@ -395,7 +395,9 @@ def _legacy_flat_to_nested(record: dict[str, Any], role_hint: str | None) -> tup
         "role": role_hint,
         "repeat_index": _int_or(record.get("repeat_index"), 1),
         "engine": {
-            "name": engine_name if engine_name in {"gaussian", "vasp", "quantum-espresso", "cp2k"} else "generic",
+            "name": engine_name
+            if engine_name in {"gaussian", "orca", "vasp", "quantum-espresso", "cp2k"}
+            else "generic",
             "version": engine_version,
             "executable": _text(record.get("engine_executable")),
             "build_fingerprint_id": _text(build.get("id")),

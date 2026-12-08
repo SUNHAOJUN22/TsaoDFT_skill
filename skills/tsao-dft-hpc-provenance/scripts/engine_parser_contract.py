@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified fail-closed parser state machines for Gaussian, VASP, QE and CP2K."""
+"""Unified fail-closed parser state machines for molecular and periodic engines."""
 
 from __future__ import annotations
 
@@ -528,6 +528,18 @@ def parse_cp2k(path: Path) -> dict[str, Any]:
 
 
 def parse_engine_output(engine: str, path: Path) -> dict[str, Any]:
+    if engine == "orca":
+        module_path = Path(__file__).with_name("orca_output.py")
+        spec = importlib.util.spec_from_file_location("tsao_orca_output_contract", module_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"cannot import {module_path}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        rich = module.parse(path)
+        # The public ORCA parser retains frequencies, coordinates and gradients.
+        # This established v1 bridge exports only the shared selected fields.
+        return {key: rich[key] for key in base_result(engine, path)}
     routes = {
         "gaussian": parse_gaussian,
         "vasp": parse_vasp,

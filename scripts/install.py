@@ -27,6 +27,7 @@ IGNORED_COPY_NAMES = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cach
 RUNTIME_DEPENDENCIES = {
     "tsao-dft-suite": ("benchmark_contract.py",),
     "tsao-dft-researcher": (
+        "orca_output.py",
         "engine_parser_contract_v4.py",
         "_load_v18_core.py",
         "scientific_contracts_core_v18.py",

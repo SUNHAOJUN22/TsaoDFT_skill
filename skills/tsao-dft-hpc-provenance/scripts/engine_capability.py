@@ -20,7 +20,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import benchmark_contract as contract  # noqa: E402 -- standalone Skill import contract
 
 SCHEMA_VERSION = "1.0"
-ENGINES = {"vasp", "quantum-espresso", "cp2k"}
+ENGINES = {"vasp", "quantum-espresso", "cp2k", "orca"}
 BACKENDS = {"cpu", "cuda", "openacc", "hip", "sycl", "openmp-offload"}
 GPU_VENDORS = {"none", "nvidia", "amd", "intel"}
 SOURCE_KINDS = {"declared", "observed", "simulation"}
@@ -213,6 +213,7 @@ def validate_document(document: Any) -> dict[str, Any]:
     if schema_version != SCHEMA_VERSION:
         errors.append(f"schema_version must be {SCHEMA_VERSION}")
     expected_names = {
+        "orca": {"orca", "orca.exe"},
         "vasp": {"vasp_std", "vasp_gam", "vasp_ncl"},
         "quantum-espresso": {"pw.x"},
         "cp2k": {"cp2k.psmp", "cp2k.popt", "cp2k.ssmp", "cp2k.sopt"},
@@ -272,6 +273,8 @@ def validate_document(document: Any) -> dict[str, Any]:
         errors.append("non-CPU backend requires accelerator.enabled=true")
     if backend == "cpu" and vendor != "none":
         errors.append("CPU backend requires gpu_vendor=none")
+    if engine == "orca" and backend != "cpu":
+        errors.append("ORCA capability adapter currently covers the CPU backend only")
 
     source_kind = _choice(evidence.get("source_kind", "declared"), "evidence.source_kind", SOURCE_KINDS, errors)
     executable_sha256 = _sha256(

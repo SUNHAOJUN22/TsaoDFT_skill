@@ -32,7 +32,7 @@ CANONICAL_CONTRACT = "canonical-compute-campaign-v1.1"
 LEGACY_CONTRACT = "legacy-compute-campaign-v1.0"
 NO_EVIDENCE_PROMOTION = "NO_EVIDENCE_PROMOTION"
 ROLES = {"scientific-reference", "acceleration-candidate"}
-ENGINES = {"gaussian", "vasp", "quantum-espresso", "cp2k", "generic", "ml-surrogate"}
+ENGINES = {"gaussian", "orca", "vasp", "quantum-espresso", "cp2k", "generic", "ml-surrogate"}
 
 
 class CampaignContractError(ValueError):

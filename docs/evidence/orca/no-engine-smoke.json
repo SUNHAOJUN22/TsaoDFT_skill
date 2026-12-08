@@ -6,8 +6,8 @@
   "protocol_id": "tsao-orca-real-validation-30-v1",
   "protocol_sha256": "ded6a8b495a961342997b14333fbb3f8d525079f3e1c238bbc7effd1f0cc65da",
   "adapter_source_sha256": {
-    "scripts/orca_validation.py": "1bb26f2759684cf9c6db5d790350a32c8e225c3e524ba2792d28e1d2294495fa",
-    "skills/tsao-dft-hpc-provenance/scripts/generate_job_script.py": "316dadf81fea03a3b9590c5b553b414d7fcbc4fd1c90eb04b807d1870a9cc038",
+    "scripts/orca_validation.py": "3eae1acde1d0dc44f8f2deb7e393a62b11333bc0ab22727f3d5a24c59d6580be",
+    "skills/tsao-dft-hpc-provenance/scripts/generate_job_script.py": "4f059170c4a3c6d42dcce660c312069f2c3d8dd327069e82dfe32b83dfec1a0e",
     "skills/tsao-dft-hpc-provenance/scripts/orca_output.py": "195ca5ed8b725f8dd6c1743c369de73620e2c5ca7617e408dc895d4d82c773b0",
     "skills/tsao-dft-hpc-provenance/scripts/shell_contract.py": "7f365541b5d66fa7dbc267681b9cb3b2e1557d943fa5d6de1d8421c18fca60d4",
     "skills/tsao-dft-hpc-provenance/scripts/validate_hpc_manifest.py": "88255b812d3dd7936b04fe2ed6fc389b5f11fc4e1cb9443464f6f170304fd85e",
@@ -29,8 +29,8 @@
     "execution_state": "NOT_RUN",
     "engine_invocations": 0,
     "case_count": 30,
-    "campaign": "/workspace/scratch/841528db9b4d/orca-prepared-final/campaign.json",
-    "campaign_sha256": "478e70fc6a5f06b1507f22f8cb1ef3542de33470099057fe939aaa211a790456",
+    "campaign": "/workspace/scratch/841528db9b4d/orca-prepared-platform-fixed/campaign.json",
+    "campaign_sha256": "3365d8a3330e37726628161a7bec37aa91336326ff92ba071649311dacf82147",
     "environment_errors": [
       "ORCA_EXECUTABLE_NOT_AVAILABLE",
       "ENGINE_VERSION_NOT_DECLARED",
@@ -52,7 +52,7 @@
     "scientific_acceptance": "PENDING",
     "public_support_level": "L2_VALIDATED_ADAPTER",
     "performance_qualification": "UNQUALIFIED",
-    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-final/reports/run-e3addc751df14a9d80b4de33efdb7073.json"
+    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-platform-fixed/reports/run-3ab6cea57f16499eb857dfa52cac1a4d.json"
   },
   "assessment": {
     "state": "NOT_RUN",
@@ -96,6 +96,6 @@
     "public_support_level": "L2_VALIDATED_ADAPTER",
     "performance_qualification": "UNQUALIFIED",
     "public_L3_registered": false,
-    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-final/reports/assessment-04554cb85fa844889e58aa2d6f2baf19.json"
+    "report_path": "/workspace/scratch/841528db9b4d/orca-prepared-platform-fixed/reports/assessment-0055be9dcd7c43c2af516caad5cf838e.json"
   }
 }

@@ -240,6 +240,7 @@ def test_powershell_process_and_streams_use_manifest_directory(tmp_path, manifes
     manifest.update(
         engine="generic", executable=sys.executable, input="job.py", workdir="nested/run", approval="not_required"
     )
+    manifest["scratch"] = {"path": "scratch [literal] 'quoted'/child"}
     manifest["preflight"]["run_in_job"] = False
     manifest["parser"]["run_in_job"] = False
     script = tmp_path / "run.ps1"
@@ -251,6 +252,7 @@ def test_powershell_process_and_streams_use_manifest_directory(tmp_path, manifes
     assert (work / "job.out").read_text().strip() == "EXPECTED_WORKDIR"
     assert (work / "job.err").read_text().strip() == "EXPECTED_STDERR"
     assert not (tmp_path / "job.out").exists()
+    assert (tmp_path / "scratch [literal] 'quoted'" / "child").is_dir()
 
 
 def test_orca_bridge_cli_preserves_unverified_status(tmp_path, manifest) -> None:

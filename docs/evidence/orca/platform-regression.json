@@ -1,0 +1,41 @@
+{
+  "schema_version": "tsao-orca-platform-regression-1.0",
+  "date": "2026-12-08",
+  "parent_commit": "3e2afa921ae0fa40e95b8b52897db7f939c81bd9",
+  "initial_ci_run": "https://github.com/SUNHAOJUN22/TsaoDFT_skill/actions/runs/48003545163",
+  "findings": [
+    "Windows mypy did not prune the POSIX os.killpg/SIGKILL branch guarded by os.name.",
+    "Available PowerShell on Linux CI exposed the unsupported New-Item -LiteralPath parameter."
+  ],
+  "fixes": [
+    "Use sys.platform == win32 for the platform-dependent process-tree cleanup branch.",
+    "Create a literal scratch directory through the resolved PowerShell provider path and System.IO.Directory.CreateDirectory."
+  ],
+  "source_sha256": {
+    "scripts/orca_validation.py": "3eae1acde1d0dc44f8f2deb7e393a62b11333bc0ab22727f3d5a24c59d6580be",
+    "skills/tsao-dft-hpc-provenance/scripts/generate_job_script.py": "4f059170c4a3c6d42dcce660c312069f2c3d8dd327069e82dfe32b83dfec1a0e",
+    "skills/tsao-dft-hpc-provenance/tests/test_powershell_local_job_backend.py": "0260bfc8d3259331017e9f8df1d3ca01bba87543a4cbfac90777a541121ec926",
+    "tests/test_orca_integration.py": "6d421532c159042e2ffdc21f3259bb458117f104aaa11dc9e0a4dfb238baea7e"
+  },
+  "checks": [
+    {
+      "command": "python -m mypy --ignore-missing-imports --platform win32 scripts/orca_validation.py",
+      "returncode": 0,
+      "output": "Success: no issues found in 1 source file"
+    },
+    {
+      "command": "python -m mypy --ignore-missing-imports --platform linux scripts/orca_validation.py",
+      "returncode": 0,
+      "output": "Success: no issues found in 1 source file"
+    },
+    {
+      "command": "python -m pytest -q -p no:cacheprovider --import-mode=importlib tests/test_orca_preflight.py tests/test_orca_parser.py tests/test_orca_validation.py tests/test_orca_bridge_evidence.py tests/test_orca_integration.py tests/test_windows_powershell_contract.py skills/tsao-dft-hpc-provenance/tests/test_powershell_local_job_backend.py",
+      "returncode": 0,
+      "output": "333 passed, 4 skipped, 2 subtests passed in 4.21s"
+    }
+  ],
+  "real_orca_invocations": 0,
+  "real_orca_status": "NOT_RUN",
+  "local_powershell_runtime": "NOT_RUN_NO_PWSH",
+  "cross_platform_ci_source": "GitHub Actions associated with the commit containing this record"
+}

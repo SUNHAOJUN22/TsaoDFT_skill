@@ -6,11 +6,13 @@
 
 ORCA 已从参考/交接支持补齐为限定范围的 **L2_VALIDATED_ADAPTER**：Cartesian H–Kr 全电子 HF/DFT 输入预检、SP/EnGrad/Opt/Freq/内部 OptFreq 任务解析、单节点 CPU 执行合同与 benchmark 桥接，以及固定 30 次真实计算的准备、执行和评估程序。
 
-本次没有可用 ORCA 安装，**真实引擎调用为 0，真实数值验证状态为 NOT_RUN**。程序生成的 synthetic 测试数据和测试临时签名仅证明软件行为。科学接受状态维持 `PENDING`，性能资格为 `UNQUALIFIED`，公共 L3 未登记。当前环境也没有 `pwsh`，Windows 原生进程行为仍须由相应平台执行检查。
+本次没有可用 ORCA 安装，**真实引擎调用为 0，真实数值验证状态为 NOT_RUN**。程序生成的 synthetic 测试数据和测试临时签名仅证明软件行为。科学接受状态维持 `PENDING`，性能资格为 `UNQUALIFIED`，公共 L3 未登记。本机没有 `pwsh`；原生 PowerShell 执行检查由绑定相应代码提交的 GitHub Actions 记录。
 
 ## 软件验证结果
 
 使用 Python 3.12 的独立虚拟环境，按 `constraints/py312.txt` 安装 `requirements-dev.txt`；`pip check` 未发现依赖冲突。
+
+以下完整本地质量门收据对应首次交付 `3e2afa921ae0fa40e95b8b52897db7f939c81bd9`。随后跨平台 CI 发现的兼容性问题及修复验证单独记录在下一节，保留各次验证的实际范围。
 
 | 检查 | 实际结果 |
 |---|---|
@@ -33,14 +35,23 @@ ORCA 已从参考/交接支持补齐为限定范围的 **L2_VALIDATED_ADAPTER**�
 
 质量门收据的范围是本机这次执行，不代表所有 GitHub Actions 作业已经成功，也不代表外部科学引擎验证。
 
+## 跨平台 CI 发现与修复
+
+[首次 CI](https://github.com/SUNHAOJUN22/TsaoDFT_skill/actions/runs/48003545163) 验证了本机缺失的运行环境，发现两项具体问题：
+
+1. Windows mypy 不根据 `os.name` 剪除 POSIX 分支，因而检查了 Windows 没有的 `os.killpg` 与 `signal.SIGKILL`。改用 `sys.platform == "win32"` 后，Windows 和 Linux 两种目标的 mypy 均通过。
+2. CI Ubuntu 安装了 `pwsh`，实进程测试发现已有生成器错误地向 `New-Item` 传递 `-LiteralPath`。目录创建已改为解析 PowerShell provider 字面路径后调用 `.NET Directory.CreateDirectory`。回归仍实际执行 `pwsh`，并增加包含方括号、单引号和子目录的 scratch 路径，检查字面目录、工作目录与标准流输出。
+
+兼容修复后的本地联合回归为 **333 passed、4 skipped、2 subtests passed**；4 项跳过仍由本机缺少 `pwsh` 导致。类型检查沿用仓库动态 Skill 导入所用的 `--ignore-missing-imports` 参数；分别指定 `--platform win32` 与 `--platform linux`，两者均成功。修复代码哈希和命令结果见 [platform-regression.json](evidence/orca/platform-regression.json)。完整远端检查以包含该修复的提交所关联的 Actions 结果为准。
+
 ## 实际准备与阻断检查
 
 在没有 ORCA 的本机执行以下流程，输出目录为一个此前不存在的新目录：
 
 ```bash
-python scripts/orca_validation.py prepare --out ../orca-prepared-final
-python scripts/orca_validation.py run --campaign ../orca-prepared-final/campaign.json
-python scripts/orca_validation.py assess --campaign ../orca-prepared-final/campaign.json
+python scripts/orca_validation.py prepare --out ../orca-prepared-platform-fixed
+python scripts/orca_validation.py run --campaign ../orca-prepared-platform-fixed/campaign.json
+python scripts/orca_validation.py assess --campaign ../orca-prepared-platform-fixed/campaign.json
 ```
 
 观察到：

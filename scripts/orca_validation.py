@@ -516,7 +516,7 @@ def _reserved(root: Path, campaign_sha: str, cases: dict[str, dict[str, Any]]) -
 
 
 def _kill_tree(process: subprocess.Popen[Any]) -> bool:
-    if os.name == "nt":
+    if sys.platform == "win32":
         taskkill = Path(os.environ.get("SYSTEMROOT", "C:/Windows")) / "System32/taskkill.exe"
         killed = subprocess.run(
             [str(taskkill), "/PID", str(process.pid), "/T", "/F"],

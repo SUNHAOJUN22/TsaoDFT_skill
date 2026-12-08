@@ -413,7 +413,12 @@ def build_powershell(manifest: dict[str, Any]) -> str:
     scratch = manifest.get("scratch") or {}
     if scratch.get("path"):
         scratch_path = ps_literal(scratch["path"])
-        lines.append(f"$null = New-Item -ItemType Directory -Force -LiteralPath {scratch_path}")
+        # New-Item has no LiteralPath parameter. Resolve the provider path
+        # without expanding wildcards, then create its literal directories.
+        lines.append(
+            "$null = [System.IO.Directory]::CreateDirectory("
+            f"$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath({scratch_path}))"
+        )
         if manifest["engine"] == "gaussian":
             lines.append(f"$env:GAUSS_SCRDIR = {scratch_path}")
     lines += ["", f"Set-Location -LiteralPath {ps_literal(manifest['workdir'])}"]

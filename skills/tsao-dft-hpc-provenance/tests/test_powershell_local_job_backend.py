@@ -187,15 +187,26 @@ class PowerShellLocalJobBackendTests(unittest.TestCase):
         )
         gaussian_script = self.generator.build(gaussian, shell="powershell")
         self.assertIn("$env:CUDA_DEVICE_ORDER = 'PCI_BUS_ID'", gaussian_script)
-        self.assertIn("New-Item -ItemType Directory", gaussian_script)
+        self.assertIn(
+            "[System.IO.Directory]::CreateDirectory("
+            "$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath('scratch dir'))",
+            gaussian_script,
+        )
+        self.assertNotIn("New-Item", gaussian_script)
         self.assertIn("$env:GAUSS_SCRDIR = 'scratch dir'", gaussian_script)
         self.assertIn("$preflightArgv =", gaussian_script)
         self.assertIn("$parserArgv =", gaussian_script)
 
         generic = self.local_manifest()
-        generic["scratch"] = {"path": "generic scratch"}
+        generic["scratch"] = {"path": "generic scratch [literal] 'quoted'"}
         generic_script = self.generator.build(generic, shell="powershell")
-        self.assertIn("New-Item -ItemType Directory", generic_script)
+        self.assertIn(
+            "[System.IO.Directory]::CreateDirectory("
+            "$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath("
+            "'generic scratch [literal] ''quoted'''))",
+            generic_script,
+        )
+        self.assertNotIn("New-Item", generic_script)
         self.assertNotIn("GAUSS_SCRDIR", generic_script)
 
         cp2k = self.local_manifest(engine="cp2k")

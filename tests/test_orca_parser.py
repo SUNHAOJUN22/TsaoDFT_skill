@@ -56,7 +56,7 @@ def frequency(values: tuple[float, ...] = (0, 0, 0, 0, 0, 0, 1600, 3600, 3700)) 
 
 def parsed(tmp_path: Path, body: str, **kwargs: Any) -> dict[str, Any]:
     path = tmp_path / "synthetic.out"
-    path.write_text(body, encoding="utf-8")
+    path.write_bytes(body.encode("utf-8"))
     return orca.parse(path, **kwargs)
 
 
@@ -66,7 +66,7 @@ def engrad(tmp_path: Path, *, tail: bool = True, energy: str = "-76.125") -> Pat
     text += "0.001\n0.002\n0.003\n0\n0\n0\n-0.001\n-0.002\n-0.003\n"
     if tail:
         text += "# Z X Y Z (bohr)\n8 0 0 0\n1 0 0 1.889726124626\n1 1.889726124626 0 0\n"
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
     return path
 
 
@@ -381,7 +381,7 @@ def test_engrad_pair_binds_energy_atom_order_and_coordinates(tmp_path: Path) -> 
 )
 def test_invalid_or_mismatched_engrad_is_not_attached(tmp_path: Path, change: str) -> None:
     path = engrad(tmp_path)
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     if change == "energy":
         text = text.replace("-76.125", "-76.0")
     elif change == "count":
@@ -396,7 +396,7 @@ def test_invalid_or_mismatched_engrad_is_not_attached(tmp_path: Path, change: st
         text = text.replace("0.002\n", "nan\n", 1)
     else:
         text = text.replace("0.001\n", "0.001 0.002\n", 1)
-    path.write_text(text)
+    path.write_bytes(text.encode("utf-8"))
     result = parsed(tmp_path, HEADER + GEOMETRY + ENERGY + END, task="engrad", engrad_path=path)
     assert result["parser_accepted"] is False
     assert result["gradients"]["values"] is None
@@ -419,21 +419,21 @@ def test_missing_source_empty_invalid_encoding_and_limits(tmp_path: Path, monkey
     assert orca.parse(path)["source_complete"] is False
     path.write_bytes(b"")
     assert orca.parse(path)["parser_accepted"] is False
-    path.write_bytes((HEADER + ENERGY + END).encode() + b"\xff")
+    path.write_bytes((HEADER + ENERGY + END).encode("utf-8") + b"\xff")
     assert orca.parse(path)["source_complete"] is False
-    path.write_text(HEADER + ENERGY + END)
+    path.write_bytes((HEADER + ENERGY + END).encode("utf-8"))
     monkeypatch.setattr(orca, "MAX_LINE_BYTES", 10)
     assert orca.parse(path)["source_complete"] is False
 
 
 def test_file_size_and_job_count_limits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "source.out"
-    path.write_text(HEADER + ENERGY + END)
+    path.write_bytes((HEADER + ENERGY + END).encode("utf-8"))
     monkeypatch.setattr(orca, "MAX_ARTIFACT_BYTES", 100)
     assert orca.parse(path)["source_complete"] is False
     monkeypatch.setattr(orca, "MAX_ARTIFACT_BYTES", 1024 * 1024)
     monkeypatch.setattr(orca, "MAX_JOBS", 1)
-    path.write_text((HEADER + ENERGY + END) * 2)
+    path.write_bytes(((HEADER + ENERGY + END) * 2).encode("utf-8"))
     result = orca.parse(path)
     assert result["parser_accepted"] is False
     assert result["source_complete"] is True
@@ -441,7 +441,7 @@ def test_file_size_and_job_count_limits(tmp_path: Path, monkeypatch: pytest.Monk
 
 def test_source_change_during_read_cannot_certify_hash(tmp_path: Path) -> None:
     path = tmp_path / "source.out"
-    path.write_text(HEADER + ENERGY + END)
+    path.write_bytes((HEADER + ENERGY + END).encode("utf-8"))
     source = orca._source()
     stream = orca._lines(path, source)
     next(stream)
@@ -464,12 +464,12 @@ def test_cli_exit_codes_and_isolated_runtime(tmp_path: Path) -> None:
     shutil.copy2(CLI, installed / "parse_orca.py")
     shutil.copy2(CORE_PATH, shared / "orca_output.py")
     path = tmp_path / "synthetic.out"
-    path.write_text(HEADER + ENERGY + END)
+    path.write_bytes((HEADER + ENERGY + END).encode("utf-8"))
     command = [sys.executable, str(installed / "parse_orca.py"), str(path), "--json", "--task", "sp"]
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
     assert completed.returncode == 0, completed.stderr
     assert json.loads(completed.stdout)["parser_accepted"] is True
-    path.write_text(HEADER)
+    path.write_bytes(HEADER.encode("utf-8"))
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
     assert completed.returncode == 2
     assert json.loads(completed.stdout)["parser_accepted"] is False
@@ -479,6 +479,39 @@ def test_checked_in_synthetic_fixtures(tmp_path: Path) -> None:
     assert wrapper.parse(FIXTURES / "sp.txt", task="sp")["parser_accepted"] is True
     assert wrapper.parse(FIXTURES / "optfreq.txt", task="optfreq")["parser_accepted"] is True
     assert wrapper.parse_engrad(FIXTURES / "water.engrad")["parser_accepted"] is True
+
+
+def test_crlf_raw_identity_is_preserved_for_output_and_input(tmp_path: Path) -> None:
+    """Platform text translation must never change the source-evidence digest."""
+    output = tmp_path / "crlf.out"
+    output_lf = (HEADER + ENERGY + END).encode("utf-8")
+    output_raw = output_lf.replace(b"\n", b"\r\n")
+    output.write_bytes(output_raw)
+    parsed_output = orca.parse(output)
+    assert parsed_output["parser_accepted"] is True
+    assert parsed_output["source_complete"] is True
+    assert parsed_output["source_sha256"] == hashlib.sha256(output_raw).hexdigest()
+    assert parsed_output["source_sha256"] != hashlib.sha256(output_lf).hexdigest()
+    assert parsed_output["source_bytes"] == len(output_raw)
+    assert output.read_bytes() == output_raw
+
+    preflight = load(ROOT / "skills/tsao-dft-researcher/scripts/preflight_orca_input.py")
+    source = tmp_path / "crlf.inp"
+    input_text = (
+        "# SYNTHETIC SOFTWARE TEST — NOT SCIENTIFIC DATA\n"
+        "! HF def2-SVP SP\n%maxcore 256\n* xyz 0 1\n"
+        "O 0 0 0\nH .75 0 .6\nH -.75 0 .6\n*\n"
+    )
+    input_lf = input_text.encode("utf-8")
+    input_raw = input_lf.replace(b"\n", b"\r\n")
+    source.write_bytes(input_raw)
+    parsed_input = preflight.preflight(source)
+    assert parsed_input["ok"] is True
+    assert parsed_input["source"]["complete"] is True
+    assert parsed_input["source"]["sha256"] == hashlib.sha256(input_raw).hexdigest()
+    assert parsed_input["source"]["sha256"] != hashlib.sha256(input_lf).hexdigest()
+    assert parsed_input["source"]["size_bytes"] == len(input_raw)
+    assert source.read_bytes() == input_raw
 
 
 @pytest.mark.parametrize("tail", ["OptTS", "TDDFT", "NEB-TS", "MORead"])

@@ -42,7 +42,11 @@ ORCA 已从参考/交接支持补齐为限定范围的 **L2_VALIDATED_ADAPTER**�
 1. Windows mypy 不根据 `os.name` 剪除 POSIX 分支，因而检查了 Windows 没有的 `os.killpg` 与 `signal.SIGKILL`。改用 `sys.platform == "win32"` 后，Windows 和 Linux 两种目标的 mypy 均通过。
 2. CI Ubuntu 安装了 `pwsh`，实进程测试发现已有生成器错误地向 `New-Item` 传递 `-LiteralPath`。目录创建已改为解析 PowerShell provider 字面路径后调用 `.NET Directory.CreateDirectory`。回归仍实际执行 `pwsh`，并增加包含方括号、单引号和子目录的 scratch 路径，检查字面目录、工作目录与标准流输出。
 
-兼容修复后的本地联合回归为 **333 passed、4 skipped、2 subtests passed**；4 项跳过仍由本机缺少 `pwsh` 导致。类型检查沿用仓库动态 Skill 导入所用的 `--ignore-missing-imports` 参数；分别指定 `--platform win32` 与 `--platform linux`，两者均成功。修复代码哈希和命令结果见 [platform-regression.json](evidence/orca/platform-regression.json)。完整远端检查以包含该修复的提交所关联的 Actions 结果为准。
+首轮兼容修复后的本地联合回归为 **333 passed、4 skipped、2 subtests passed**；4 项跳过仍由本机缺少 `pwsh` 导致。类型检查沿用仓库动态 Skill 导入所用的 `--ignore-missing-imports` 参数；分别指定 `--platform win32` 与 `--platform linux`，两者均成功。修复代码哈希和命令结果见 [platform-regression.json](evidence/orca/platform-regression.json)。
+
+[第二轮 CI](https://github.com/SUNHAOJUN22/TsaoDFT_skill/actions/runs/48004917090) 对提交 `738b9494f7ab49bba32138ec86e0e20988543388` 的 Python 3.11/3.12/3.13 完整检查、CodeQL 与依赖审计全部通过。Windows 通过了类型检查和前述 PowerShell 实进程回归，随后发现 5 项 fixture 编码/换行断言失败：Windows 默认文本写入会转换 LF 为 CRLF，未显式指定编码的 em dash 标签还会被写为本地编码。测试 fixture 已统一写为明确的 UTF-8 原始字节；新增一项显式 CRLF 回归，同时确认输入和输出的原始 SHA256、字节数与读取后字节完整保留。
+
+这次 fixture 修复仅改变测试。两套适配器测试为 **200 passed**，联合 ORCA/PowerShell 回归为 **334 passed、4 skipped、2 subtests passed**；证据见 [windows-fixture-regression.json](evidence/orca/windows-fixture-regression.json)。完整远端检查以包含该修复的提交所关联的 Actions 结果为准。
 
 ## 实际准备与阻断检查
 

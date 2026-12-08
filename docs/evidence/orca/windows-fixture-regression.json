@@ -1,0 +1,33 @@
+{
+  "schema_version": "tsao-orca-windows-fixture-regression-1.0",
+  "date": "2026-12-08",
+  "parent_commit": "738b9494f7ab49bba32138ec86e0e20988543388",
+  "observed_ci_run": "https://github.com/SUNHAOJUN22/TsaoDFT_skill/actions/runs/48004917090",
+  "observed_windows_job_id": 147268708070,
+  "scope": "Test fixture encoding and newline portability; production parser/preflight unchanged",
+  "source_sha256": {
+    "tests/test_orca_parser.py": "b16feb40eb2686f637a7dd6121b38d9f8c1131a3fc68f940a1b01e6b205ccd45",
+    "tests/test_orca_preflight.py": "cbdbc84f22cfc2281c0864ce068869460649723aa0643d75370b45cc0ccf3bfd"
+  },
+  "failure_observations": [
+    "Two expected SHA256 assertions compared LF strings with Windows CRLF file bytes.",
+    "Three fixture reads used the Windows default text encoding for a non-ASCII synthetic label."
+  ],
+  "fix": "Write fixture UTF-8 bytes explicitly and retain a separate explicit CRLF raw-evidence regression.",
+  "checks": {
+    "parser_and_preflight": {
+      "passed": 200
+    },
+    "orca_and_powershell_contracts": {
+      "passed": 334,
+      "skipped": 4,
+      "subtests_passed": 2
+    },
+    "ruff": "PASS",
+    "mypy": "PASS"
+  },
+  "local_powershell_runtime": "NOT_RUN_NO_PWSH",
+  "real_orca_invocations": 0,
+  "real_orca_status": "NOT_RUN",
+  "follow_up_ci_source": "GitHub Actions associated with the commit containing this record"
+}

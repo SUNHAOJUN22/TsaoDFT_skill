@@ -33,7 +33,7 @@ def water(*, keywords="HF def2-SVP SP", resources="%maxcore 256", geometry=None)
 
 def check(adapter, tmp_path, text, **kwargs):
     source = tmp_path / "job.inp"
-    source.write_text(text, encoding="utf-8")
+    source.write_bytes(text.encode("utf-8"))
     before = source.read_bytes()
     report = adapter.preflight(source, **kwargs)
     assert source.read_bytes() == before
@@ -111,7 +111,7 @@ def test_xyz_path_escape_is_rejected_without_opening(adapter, tmp_path, path):
 
 def test_xyz_symlink_escape_is_rejected(adapter, tmp_path):
     outside = tmp_path.parent / f"{tmp_path.name}-outside.xyz"
-    outside.write_text("1\nSYNTHETIC\nH 0 0 0\n", encoding="utf-8")
+    outside.write_bytes(b"1\nSYNTHETIC\nH 0 0 0\n")
     link = tmp_path / "escape.xyz"
     try:
         link.symlink_to(outside)
@@ -123,7 +123,7 @@ def test_xyz_symlink_escape_is_rejected(adapter, tmp_path):
 
 
 def test_xyz_atom_count_mismatch_is_rejected(adapter, tmp_path):
-    (tmp_path / "bad.xyz").write_text("2\nSYNTHETIC\nH 0 0 0\n", encoding="utf-8")
+    (tmp_path / "bad.xyz").write_bytes(b"2\nSYNTHETIC\nH 0 0 0\n")
     report = check(adapter, tmp_path, water(geometry="* xyzfile 0 2 bad.xyz\n"))
     assert report["ok"] is False
     assert any("atom count" in item for item in report["errors"])
@@ -272,7 +272,7 @@ def test_compact_xyz_declaration(adapter, tmp_path, declaration):
 
 
 def test_compact_xyzfile_with_quoted_hash_path(adapter, tmp_path):
-    (tmp_path / "molecule#1.xyz").write_text("3\nSYNTHETIC\nO 0 0 0\nH .75 0 .6\nH -.75 0 .6\n")
+    (tmp_path / "molecule#1.xyz").write_bytes(b"3\nSYNTHETIC\nO 0 0 0\nH .75 0 .6\nH -.75 0 .6\n")
     report = check(adapter, tmp_path, water(geometry='*XYZFILE 0 1 "molecule#1.xyz"\n'))
     assert report["ok"] is True, report["errors"]
 
@@ -338,12 +338,12 @@ def test_empty_missing_binary_and_bounded_sources(adapter, tmp_path, monkeypatch
 
 def test_cli_exit_code_and_json_are_consistent(tmp_path):
     source = tmp_path / "job.inp"
-    source.write_text(water(), encoding="utf-8")
+    source.write_bytes(water().encode("utf-8"))
     command = [sys.executable, str(SCRIPT), str(source), "--json", "--available-memory-mb", "1024"]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["ok"] is True
-    source.write_text(water().replace("HF def2-SVP SP", "Unknown def2-SVP SP"), encoding="utf-8")
+    source.write_bytes(water().replace("HF def2-SVP SP", "Unknown def2-SVP SP").encode("utf-8"))
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     assert result.returncode == 1
     assert json.loads(result.stdout)["ok"] is False

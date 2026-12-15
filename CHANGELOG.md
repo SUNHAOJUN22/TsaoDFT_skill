@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ORCA parser 1.1 recognizes numbered end-of-input markers and retains build suffixes such as `6.0.1-f.3`. Malformed final energies and stale spin observations cannot substitute for the final SCF result. The validation runner rejects contradictory MPI counts and nonfinite derived differences.
+- Active-learning batch selection checks CSV structure, grouping identifiers and nonnegative uncertainty before publication. It accepts UTF-8 BOMs, prevents output aliases of the source pool and writes results by atomic replacement.
 - Read VASP INCAR semicolon-separated tags, continued lines and quoted blocks without losing ionic-task, spin or DFT+U declarations. Parse NSW/IBRION/ISPIN as complete signed decimal integers within an explicit adapter range, preserving leading signs and rejecting fractional or overflowing values without float conversion. Reject unsupported brace scopes and malformed statements with a JSON preflight failure; scientific acceptance remains pending.
 - Infer relaxation only for positive NSW with explicit IBRION 1/2/3. Preserve static no-update cases and report MD, phonon and other unsupported modes as unknown with a review warning instead of treating all positive ionic-step counts as relaxation.
 

@@ -1,17 +1,17 @@
-# TsaoDFT Skill 中文入口
+# TsaoDFT Skill 中文指南
 
-规范中文说明统一维护在 [README.md](README.md)：安装、代码能力、数理合同、使用策略、验收命令和中文 AI 概念图均在该文件中。英文说明见 [README_EN.md](README_EN.md)。
+完整中文文档见 [README.md](README.md)，英文版见 [README_EN.md](README_EN.md)。从根目录开始，按手头已有的材料选择入口。
 
-软件门禁、解析通过、真实外部执行和科学批准分别留证。缺少真实引擎/站点/输入/输出与独立审核记录时，外部科学资格保持 `EXTERNAL_HOLD`。历史回执不能替代当前提交的测试。
+| 任务 | 指南 |
+|---|---|
+| 先读一份合成日志，核对收敛、频率与退出码 | [首个示例](README.md#先读一份计算日志) |
+| 安装 Python 依赖或预览 Codex 模块 | [Windows 与 Linux 安装](README.md#安装完整环境) |
+| 选择分子、晶体、反应或机器学习模块 | [任务索引](README.md#按任务选工具) |
+| 确认某项计算是否已有外部运行证据 | [引擎支持矩阵](docs/ENGINE_SUPPORT_MATRIX.md) |
+| 复核软件检查与研究结论的适用范围 | [软件验收](README.md#验证与发布) · [证据要求](README_ACCEPTANCE.md) |
 
 ## 维护与去重策略
 
-- `scripts/` 保留可重复运行的构建、验证和分析工具；已完成使命的一次性原地迁移脚本不进入生产树。
-- 兼容入口可以保留，最终状态、有限数检查、数量种类和形状必须服从规范 parser contract，避免两套验收语义漂移。
-- Python 字节码、覆盖率数据库和临时构建文件不进入版本库；原始运行与科学工件独立保存。
+[根目录中文说明](README.md) 统一维护示例、公式和图件。本页只保留导航。可重复的构建与验证工具放在 `scripts/`。兼容入口遵循[规范 parser contract](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py)，统一检查作业边界、有限数值、物理量和形状。
 
-软件合同通过不等于 Gaussian、VASP、Quantum ESPRESSO 或 CP2K 已在真实许可环境执行，也不等于科学结论获得独立审核。缺少可核验的运行证据时，执行状态仍为 `EXTERNAL_DFT_EXECUTION_NOT_VERIFIED`。
-
-- [引擎支持矩阵](docs/ENGINE_SUPPORT_MATRIX.md)
-- [软件与科学验收边界](README_ACCEPTANCE.md)
-- [AI 图像治理](docs/AI_IMAGE_GOVERNANCE.md)
+软件检查通过不等于 Gaussian、VASP、Quantum ESPRESSO 或 CP2K 已在目标设备上运行。ORCA 的适配器测试同样需要独立的实机运行记录才能支持真实计算结论。缺少证据时，外部执行状态保持 `EXTERNAL_DFT_EXECUTION_NOT_VERIFIED`。

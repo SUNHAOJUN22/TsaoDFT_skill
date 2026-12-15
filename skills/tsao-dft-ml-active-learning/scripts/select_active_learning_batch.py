@@ -8,6 +8,8 @@ import csv
 import heapq
 import json
 import math
+import os
+import tempfile
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
@@ -23,12 +25,13 @@ def ranking_key(row: Mapping[str, str], uncertainty: str, group: str) -> tuple[R
         score = float(raw_score)
     except ValueError as exc:
         raise ValueError(f"invalid uncertainty value {raw_score!r}") from exc
-    if not math.isfinite(score):
-        raise ValueError("uncertainty values must be finite")
-    sample_id = row.get("sample_id", "")
-    sort_group = row.get(group, "")
-    selection_group: object = row.get(group, row.get("sample_id"))
-    return (-score, sort_group, sample_id), selection_group
+    if not math.isfinite(score) or score < 0:
+        raise ValueError("uncertainty values must be finite and non-negative")
+    sample_id = row.get("sample_id", "").strip()
+    selection_group = row.get(group, sample_id).strip()
+    if not selection_group:
+        raise ValueError(f"candidate requires a nonempty {group} or a sample_id when that column is absent")
+    return (-score, selection_group, sample_id), selection_group
 
 
 def select_candidates(
@@ -39,13 +42,15 @@ def select_candidates(
 ) -> tuple[list[dict[str, str]], int]:
     """Retain only the best row per group, then take the globally best batch."""
 
-    if batch_size < 1:
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
         raise ValueError("batch_size must be positive")
     best_by_group: dict[object, Candidate] = {}
     row_count = 0
     for raw in rows:
         row_count += 1
         row = raw if isinstance(raw, dict) else dict(raw)
+        if None in row or None in row.values():
+            raise ValueError(f"candidate row {row_count} does not match the CSV header")
         key, selection_group = ranking_key(row, uncertainty, group)
         current = best_by_group.get(selection_group)
         if current is None or key < current[0]:
@@ -64,19 +69,34 @@ def main() -> int:
     parser.add_argument("--group", default="parent_id")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    staged: Path | None = None
     try:
-        with args.pool.open(encoding="utf-8", newline="") as handle:
-            reader = csv.DictReader(handle)
+        if (
+            args.out.is_symlink()
+            or args.out.resolve() == args.pool.resolve()
+            or (args.out.exists() and args.out.samefile(args.pool))
+        ):
+            raise ValueError("batch output must not be a symlink or replace the candidate pool")
+        with args.pool.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle, strict=True)
             if reader.fieldnames is None:
                 raise ValueError("candidate pool is missing a CSV header")
             fieldnames = list(reader.fieldnames)
+            if any(not name.strip() for name in fieldnames) or len(set(fieldnames)) != len(fieldnames):
+                raise ValueError("candidate pool requires unique nonempty CSV headers")
             selected, row_count = select_candidates(reader, args.batch_size, args.uncertainty, args.group)
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        with tempfile.NamedTemporaryFile(
+            "w", newline="", encoding="utf-8", dir=args.out.parent, prefix=".batch-", suffix=".tmp", delete=False
+        ) as output:
+            staged = Path(output.name)
+            writer = csv.DictWriter(output, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(selected)
+        os.replace(staged, args.out)
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
         print(json.dumps({"ok": False, "errors": [str(exc)]}, indent=2))
         return 1
     print(f"selected {len(selected)} candidates from distinct groups across {row_count} rows")

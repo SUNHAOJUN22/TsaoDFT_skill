@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import io
 import json
 import random
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -75,6 +78,61 @@ class MlStreamingTests(unittest.TestCase):
         ]
         selected, _ = self.active.select_candidates(rows, 2, group="missing")
         self.assertEqual([row["sample_id"] for row in selected], ["A", "B"])
+
+    def test_batch_identity_and_uncertainty(self) -> None:
+        for row in (
+            {"uncertainty": "1"},
+            {"uncertainty": "-1", "sample_id": "A"},
+            {"uncertainty": "1", "sample_id": "A", "parent_id": "  "},
+        ):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                self.active.select_candidates([row], 1)
+        rows = [
+            {"sample_id": "A", "parent_id": "P", "uncertainty": "1"},
+            {"sample_id": "B", "parent_id": " P ", "uncertainty": "2"},
+        ]
+        self.assertEqual(self.active.select_candidates(rows, 2), ([rows[1]], 2))
+
+    def run_batch(self, pool: Path, output: Path) -> int:
+        argv = ["select_active_learning_batch.py", str(pool), "--batch-size", "1", "--out", str(output)]
+        with patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()):
+            return self.active.main()
+
+    def test_batch_output_cannot_replace_source(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            pool = Path(temporary) / "pool.csv"
+            source = b"sample_id,parent_id,uncertainty\nA,P,1\nB,Q,2\n"
+            pool.write_bytes(source)
+            alias = pool.with_name("linked.csv")
+            alias.hardlink_to(pool)
+            for path in (pool, alias):
+                with self.subTest(path=path):
+                    self.assertEqual(self.run_batch(pool, path), 1)
+                    self.assertEqual(pool.read_bytes(), source)
+
+    def test_malformed_rows_and_publication_failure_keep_previous_batch(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            pool = Path(temporary) / "pool.csv"
+            out = pool.with_name("result.csv")
+            out.write_bytes(b"previous result")
+            for source in (
+                "sample_id,uncertainty,uncertainty\nA,2,1\n",
+                "sample_id,uncertainty,\nA,1,P\n",
+                "sample_id,uncertainty\nA,2\nB,1,extra\n",
+                "sample_id,uncertainty,parent_id\nA,1\n",
+                'sample_id,uncertainty\n"A,1\n',
+            ):
+                pool.write_text(source, encoding="utf-8")
+                with self.subTest(source=source):
+                    self.assertEqual(self.run_batch(pool, out), 1)
+                    self.assertEqual(out.read_bytes(), b"previous result")
+            pool.write_text("sample_id,uncertainty\nA,1\nB,2\n", encoding="utf-8-sig")
+            with patch.object(self.active.os, "replace", side_effect=OSError("write failed")):
+                self.assertEqual(self.run_batch(pool, out), 1)
+            self.assertEqual(out.read_bytes(), b"previous result")
+            self.assertEqual(list(out.parent.glob(".batch-*.tmp")), [])
+            self.assertEqual(self.run_batch(pool, out), 0)
+            self.assertEqual(out.read_text(encoding="utf-8"), "sample_id,uncertainty\nB,2\n")
 
     def test_group_split_two_pass_output(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

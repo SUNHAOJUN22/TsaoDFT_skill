@@ -939,6 +939,7 @@ def _check_attempt(
     errors: list[str] = []
     state = "PASS"
     expected_failure = case["expected_failure"]
+    observed_processes = parsed.get("observed_mpi_processes")
     additional_evidence: dict[str, Any] = {}
     if expected_failure is not None:
         reasons = parsed["parser_acceptance_reasons"]
@@ -1033,9 +1034,12 @@ def _check_attempt(
                 errors.append("actual CPCM water output was not observed outside the input echo")
         if errors:
             state = "FAILED"
-        elif case["nprocs"] == 2 and parsed.get("observed_mpi_processes") != 2:
+        elif case["nprocs"] == 2 and observed_processes is None:
             state = "INCONCLUSIVE"
             errors.append("PAL2 was requested but two actual MPI processes were not observed in raw output")
+    if observed_processes is not None and observed_processes != case["nprocs"]:
+        state = "FAILED"
+        errors.append("observed MPI process count differs from the reviewed allocation")
     return {
         "case_id": case["id"],
         "attempt": str(attempt),
@@ -1062,6 +1066,8 @@ def numerical_checks(results: dict[str, dict[str, Any]]) -> dict[str, Any]:
         values = [results[case_id]["observed"]["energy_hartree"] for case_id in repeat_ids]
         if all(_finite(value) for value in values):
             span = max(values) - min(values)
+            if not _finite(span):
+                raise ValidationError("parallel energy span exceeds the finite range")
             checks["parallel_consistency"] = {
                 "state": "PASS" if span <= 1e-7 else "FAILED",
                 "energy_hartree": values,
@@ -1088,13 +1094,16 @@ def numerical_checks(results: dict[str, dict[str, Any]]) -> dict[str, Any]:
                     if not all(_finite(value) for value in (minus, plus, analytic)):
                         raise ValidationError("nonfinite energy or gradient cannot enter finite differences")
                     derivative = (plus - minus) / (2e-3)
+                    error = abs(derivative - analytic)
+                    if not _finite(derivative) or not _finite(error):
+                        raise ValidationError("finite difference or gradient error exceeds the finite range")
                     differences.append(
                         {
                             "atom_index": atom,
                             "axis": axis,
                             "analytic_hartree_per_bohr": analytic,
                             "finite_difference_hartree_per_bohr": derivative,
-                            "abs_error": abs(derivative - analytic),
+                            "abs_error": error,
                         }
                     )
             maximum = max(item["abs_error"] for item in differences)

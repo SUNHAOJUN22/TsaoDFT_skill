@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-PARSER_VERSION = "1.0"
+PARSER_VERSION = "1.1"
 HARTREE_TO_EV = 27.211386245988
 BOHR_TO_ANGSTROM = 0.529177210903
 MAX_LINE_BYTES = 1024 * 1024
@@ -143,10 +143,11 @@ ELEMENTS = [
 ]
 ECHO_RE = re.compile(r"^\s*\|\s*\d+>\s?(.*)$")
 BANNER_RE = re.compile(r"^\s*\*\s*O\s+R\s+C\s+A\s*\*\s*$")
-VERSION_RE = re.compile(r"^\s*Program Version\s+(\d+\.\d+(?:\.\d+)?)(?:\s|$)", re.I)
+VERSION_RE = re.compile(r"^\s*Program Version\s+(\d+\.\d+(?:\.\d+)?(?:-[a-z0-9.]+)?)(?:\s|$)", re.I)
 SCF_RE = re.compile(r"^\s*\**\s*SCF CONVERGED AFTER\s+(\d+)\s+CYCLES\s*\**\s*$", re.I)
 SCF_START_RE = re.compile(r"^\s*(?:SCF ITERATIONS|[-*]+\s*S-C-F\s*[-*]+)\s*$", re.I)
-ENERGY_RE = re.compile(r"^\s*FINAL SINGLE POINT ENERGY\s+(\S+)\s*$")
+ENERGY_RE = re.compile(r"^\s*FINAL SINGLE POINT ENERGY\b(.*)$")
+NUMBER_RE = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[EeDd][+-]?[0-9]+)?")
 FREQUENCY_RE = re.compile(r"^\s*(\d+):\s+(\S+)\s+cm(?:\*\*|\^)-1(?:\s.*)?$")
 COORDINATE_RE = re.compile(r"^\s*([A-Z][a-z]?)\s+(\S+)\s+(\S+)\s+(\S+)\s*$")
 ATOM_RE = re.compile(r"^\s*Number of atoms\s*(?:\.\.+|:)?\s+(\d+)\s*$", re.I)
@@ -222,6 +223,8 @@ def _commentless(line: str) -> str:
 
 
 def _number(token: str, factor: float = 1.0) -> float:
+    if not NUMBER_RE.fullmatch(token):
+        raise ValueError("malformed numerical observation")
     normalized = token.replace("D", "E").replace("d", "e")
     try:
         precise = Decimal(normalized)
@@ -446,13 +449,18 @@ def _observe(job: dict[str, Any], text: str) -> None:
     if upper == "INPUT FILE":
         job["_echo"] = True
         return
-    if "END OF INPUT" in upper and stripped.strip("*").strip() == "END OF INPUT":
+    # ORCA 5/6 prints the delimiter as a numbered line in the input echo.
+    # Only an entire decorated marker may close it, never a quoted/commented one.
+    echo = ECHO_RE.match(text)
+    if (echo and echo.group(1).strip() == "****END OF INPUT****") or (
+        not echo and stripped.strip("*").strip() == "END OF INPUT"
+    ):
         if job["_echo_block"] is not None:
             _fail(job, "INPUT_BLOCK_UNCLOSED")
             job["_echo_block"] = None
         job["_echo"] = False
         return
-    if echo := ECHO_RE.match(text):
+    if echo:
         _echo_input_line(job, echo.group(1))
         return
     if job["_echo"]:
@@ -513,21 +521,18 @@ def _observe(job: dict[str, Any], text: str) -> None:
         job["normal_termination"] = True
     if re.fullmatch(r"\**\s*THE OPTIMIZATION HAS CONVERGED\s*\**", upper):
         job["geometry_converged"] = True
-    if SCF_START_RE.match(text):
+    converged = SCF_RE.match(text)
+    if SCF_START_RE.match(text) or converged:
         job["_solvation_context"] = False
         job["normal_termination"] = False
-        job["electronic_converged"] = False
+        job["electronic_converged"] = bool(converged)
+        job["spin_squared"] = None
+        job["ideal_spin_squared"] = None
         job["energy_hartree"] = None
         job["energy"]["value"] = None
         job["_seen_output"] = True
-    if match := SCF_RE.match(text):
-        job["_solvation_context"] = False
-        job["normal_termination"] = False
-        job["electronic_converged"] = True
-        job["energy_hartree"] = None
-        job["energy"]["value"] = None
-        job["scf_iterations"] = (job["scf_iterations"] or 0) + int(match.group(1))
-        job["_seen_output"] = True
+        if converged:
+            job["scf_iterations"] = (job["scf_iterations"] or 0) + int(converged.group(1))
     if match := ATOM_RE.match(text):
         count = int(match.group(1))
         if count < 1 or count > MAX_ATOMS:
@@ -545,9 +550,9 @@ def _observe(job: dict[str, Any], text: str) -> None:
         job["normal_termination"] = False
         job["energy_hartree"] = None
         job["energy"]["value"] = None
-        job["energy_hartree"] = _number(match.group(1))
-        job["energy"]["value"] = _number(match.group(1), HARTREE_TO_EV)
         job["_seen_output"] = True
+        token = match.group(1).strip()
+        job["energy_hartree"], job["energy"]["value"] = _number(token), _number(token, HARTREE_TO_EV)
     if match := TIME_RE.match(text):
         job["elapsed_time_s"] = sum(
             int(part) * factor for part, factor in zip(match.groups(), (86400, 3600, 60, 1, 0.001), strict=True)

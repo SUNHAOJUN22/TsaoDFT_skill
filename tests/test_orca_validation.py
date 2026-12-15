@@ -97,6 +97,7 @@ def install_synthetic_process(
     timeout=False,
     negative_failure=True,
     mpi_marker=True,
+    unexpected_parallel=False,
     negative_message=None,
 ):
     calls = []
@@ -125,7 +126,7 @@ def install_synthetic_process(
                 f"CARTESIAN COORDINATES (ANGSTROEM)\n----------------------\n{coordinates}\n\n"
                 "* SCF CONVERGED AFTER 10 CYCLES *\nFINAL SINGLE POINT ENERGY -76.0\n"
             )
-            if case["nprocs"] == 2 and mpi_marker:
+            if (case["nprocs"] == 2 and mpi_marker) or unexpected_parallel:
                 text += "* Program running with 2 parallel MPI-processes *\n"
             if case["group"] == "frequency":
                 text += "THE OPTIMIZATION HAS CONVERGED\nVIBRATIONAL FREQUENCIES\n-------------------\n"
@@ -400,6 +401,10 @@ def test_finite_difference_axis_mapping_and_force_sign(adapter):
     flipped["water-gradient"]["observed"]["gradients"]["values"][0][0] *= -1
     assert adapter.numerical_checks(flipped)["gradient_finite_difference"]["state"] == "FAILED"
 
+    results["water-fd-a0-x-plus"]["observed"]["energy_hartree"] = 1e306
+    with pytest.raises(adapter.ValidationError, match="finite difference"):
+        adapter.numerical_checks(results)
+
 
 def test_parallel_numerical_mismatch_cannot_publish_timing(adapter):
     results = {
@@ -411,6 +416,10 @@ def test_parallel_numerical_mismatch_cannot_publish_timing(adapter):
     checks = adapter.numerical_checks(results)
     assert checks["parallel_consistency"]["state"] == "FAILED"
     assert adapter._descriptive_timing(results, checks) is None
+    results["water-sp-pal2-r3"]["observed"]["energy_hartree"] = 1e308
+    results["water-sp-serial-r1"]["observed"]["energy_hartree"] = -1e308
+    with pytest.raises(adapter.ValidationError, match="energy span"):
+        adapter.numerical_checks(results)
 
 
 def test_json_and_path_boundaries(adapter, tmp_path):
@@ -450,6 +459,18 @@ def test_missing_original_run_report_cannot_certify_a_receipt(adapter, tmp_path,
     report = adapter.assess(campaign_path)
     assert report["state"] == "FAILED"
     assert any("unanchored" in error for error in report["errors"])
+
+
+def test_serial_case_cannot_accept_a_parallel_runtime(adapter, tmp_path, monkeypatch):
+    campaign_path, _ = package(adapter, tmp_path, configured=True)
+    case_id = "water-sp-serial-r1"
+    sign(adapter, campaign_path, [case_id])
+    install_synthetic_process(adapter, monkeypatch, unexpected_parallel=True)
+    adapter.run(campaign_path, case_id=case_id)
+    report = adapter.assess(campaign_path)
+    assert report["case_results"][0]["state"] == "FAILED"
+    assert report["state"] == "FAILED"
+    assert report["descriptive_timing"] is None
 
 
 def test_pal2_requested_without_observed_processes_is_inconclusive(adapter, tmp_path, monkeypatch):

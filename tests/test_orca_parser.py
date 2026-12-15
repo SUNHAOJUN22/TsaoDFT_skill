@@ -159,6 +159,43 @@ def test_input_echo_cannot_supply_success_version_or_results(tmp_path: Path) -> 
     assert result["normal_termination"] is False
 
 
+@pytest.mark.parametrize("version", ["5.0.3", "6.0.1-f.3", "6.1.1"])
+def test_numbered_echo_footer_opens_the_output_section(tmp_path: Path, version: str) -> None:
+    body = (
+        HEADER.replace("6.1.0", version)
+        + "INPUT FILE\n|  1> ! HF def2-SVP SP\n|  2> # ORCA TERMINATED NORMALLY\n"
+        + "| 15>                          ****END OF INPUT****\n"
+        + GEOMETRY
+        + ENERGY
+        + END
+    )
+    result = parsed(tmp_path, body)
+    assert result["engine_version"] == version
+    assert result["parser_accepted"] is True
+    assert result["energy_hartree"] == -76.125
+    assert result["atom_count"] == 3
+    assert result["source_sha256"] == hashlib.sha256(body.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("payload", ["# ****END OF INPUT****", "****END OF INPUT**** trailing", "END OF INPUT"])
+def test_numbered_echo_text_cannot_close_the_echo(tmp_path: Path, payload: str) -> None:
+    result = parsed(tmp_path, HEADER + f"INPUT FILE\n| 3> {payload}\n" + ENERGY + END)
+    assert result["parser_accepted"] is False
+    assert result["normal_termination"] is False
+    assert result["energy_hartree"] is None
+
+
+def test_numbered_footer_does_not_clear_unsupported_methods_or_open_blocks(tmp_path: Path) -> None:
+    result = parsed(
+        tmp_path,
+        HEADER + "INPUT FILE\n| 1> ! HF STO-3G SP\n| 2> %scf MaxIter 20\n| 3> ****END OF INPUT****\n" + ENERGY + END,
+    )
+    assert result["parser_accepted"] is False
+    assert result["energy_hartree"] == -76.125
+    assert "INPUT_BLOCK_UNCLOSED" in result["parser_acceptance_reasons"]
+    assert "INPUT_KEYWORD_OUTSIDE_SCOPE:sto-3g" in result["parser_acceptance_reasons"]
+
+
 def test_non_numbered_input_echo_is_not_output_evidence(tmp_path: Path) -> None:
     result = parsed(tmp_path, HEADER + "INPUT FILE\n" + ENERGY + END + "****END OF INPUT****\n")
     assert result["parser_accepted"] is False
@@ -220,6 +257,22 @@ def test_explicit_opt_contract_cannot_be_satisfied_by_sp(tmp_path: Path) -> None
     assert result["parser_accepted"] is False
     assert "EXPECTED_TASK_MISMATCH" in result["parser_acceptance_reasons"]
     assert "GEOMETRY_CONVERGENCE_MISSING" in result["parser_acceptance_reasons"]
+
+
+@pytest.mark.parametrize("suffix", ["", " -76.124 junk", " -76_124", " 1e308"])
+def test_unusable_final_energy_cannot_reuse_an_earlier_value(tmp_path: Path, suffix: str) -> None:
+    result = parsed(tmp_path, HEADER + ENERGY + "FINAL SINGLE POINT ENERGY" + suffix + "\n" + END)
+    assert result["parser_accepted"] is False
+    assert result["energy_hartree"] is None
+    assert result["energy"]["value"] is None
+
+
+def test_spin_is_bound_to_the_final_scf(tmp_path: Path) -> None:
+    spin = "Expectation value of <S**2> : 0.75\nIdeal value S*(S+1) for S=0.5 : 0.75\n"
+    result = parsed(tmp_path, HEADER + ENERGY + spin + ENERGY + END)
+    assert result["parser_accepted"] is True
+    assert result["spin_squared"] is None
+    assert result["ideal_spin_squared"] is None
 
 
 def test_final_scf_cannot_borrow_an_older_energy(tmp_path: Path) -> None:

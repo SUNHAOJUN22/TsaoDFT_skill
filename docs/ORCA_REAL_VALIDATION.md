@@ -97,6 +97,8 @@ HF 水梯度用于检查数值管线与单位，B3LYP 水优化/频率用于覆�
 
 `FINAL SINGLE POINT ENERGY` 与中间 SCF 能量分开处理。溶剂和其他修正可能改变最终能量，不能用第一个 `Total Energy` 代替最终任务结果。[S8–S9]
 
+解析器 1.1 同时识别带行号和不带行号的输入回显结束标记，并保留完整版本后缀。可对照 cclib 归档的 [ORCA 5.0.3](https://github.com/cclib/cclib-data/blob/fe0f0f7fa4a36e3693a6ec36c5ce6250627bd7cf/ORCA/ORCA5.0/1177.out)、[6.0.1-f.3](https://github.com/cclib/cclib-data/blob/fe0f0f7fa4a36e3693a6ec36c5ce6250627bd7cf/ORCA/ORCA6.0/commercial_version.out) 和 [6.1.1](https://github.com/cclib/cclib-data/blob/fe0f0f7fa4a36e3693a6ec36c5ce6250627bd7cf/ORCA/ORCA6.1/1509.out) 日志核对格式。这些样本包含支持域以外的选项，解析器保留观测值并拒绝整体验收。回放日志不计入本地引擎运行次数。
+
 ### 4.2 梯度、力和单位
 
 - `.engrad` 中能量单位为 Hartree（Eh）；梯度为 `Eh/bohr`，顺序为第 1 个原子的 x/y/z，再到第 2 个原子，直到 N 个原子。[S7]
@@ -116,7 +118,7 @@ OH 的 `⟨S²⟩` 从实际输出解析，双重态理想值为 `S(S+1) = 0.75`
 
 ### 4.4 数值一致性先于性能
 
-串行/PAL2 的每个有效重复先通过模型身份和 `|ΔE| ≤ 10⁻⁷ Eh` 门槛，再计算耗时统计。报告至少包含各次墙钟时间、中位数及离散性、失败次数；禁止只选最快的一次。
+串行/PAL2 的每个有效重复先通过模型身份和 `|ΔE| ≤ 10⁻⁷ Eh` 门槛，再计算耗时统计。输出中明确记录的 MPI 进程数若与计划不符，该次运行标记为 `FAILED`，不得进入耗时比较。报告至少包含各次墙钟时间、中位数及离散性、失败次数；禁止只选最快的一次。
 
 PAL2 还必须在实际运行输出中观察到 `observed_mpi_processes: 2`；输入 echo、计划式文字和单独的 `%pal` 设置不能替代该观察。当前运行行语法依据公开的 ORCA 6.0.0 原始输出核对 [S15]；其他版本没有匹配到实际计数时保留 `null`，用例为 `INCONCLUSIVE`，不输出并行计时结论。对确切 6.1 构建仍须保存本机原始输出。
 

@@ -1,115 +1,171 @@
 # TsaoDFT Skill
 
-**Turn molecular, crystal and reaction questions into auditable computational evidence.** This repository provides a Python scientific control plane, deterministic reference algorithms, input checks, output parsers, kinetics and machine-learning baselines, and governed execution/evidence handoffs. Electronic-structure calculations are performed by separately configured professional engines such as Gaussian, VASP, Quantum ESPRESSO and CP2K.
+**Check DFT inputs, read the last calculation in a log, and trace each result back to its source.** Python tools cover molecular and periodic structures, convergence checks, reaction rates, regression models and candidate selection. Your external electronic-structure engine performs the quantum calculation.
 
-[简体中文](README.md) · [Eight Skills](skills/) · [Engine support matrix](docs/ENGINE_SUPPORT_MATRIX.md) · [Architecture](docs/ARCHITECTURE.md) · [MIT license](LICENSE)
+[简体中文](README.md) · [Installation](#install-the-full-environment) · [Task guide](#choose-a-tool) · [Engine matrix](docs/ENGINE_SUPPORT_MATRIX.md) · [Verification](#verify-a-release) · [Cite](CITATION.cff) · [MIT](LICENSE)
 
-![English: molecules and crystals, evidence you can audit; synthetic AI concept, not measured data](docs/assets/readme-vnext/hero.en.svg)
+[0.4.0-alpha.2](VERSION) · [PEP 440 version 0.4.0a2](pyproject.toml) · Python 3.11+ · Windows / Linux
 
-**AI image declaration — AI-GENERATED CONCEPTUAL ILLUSTRATION.** The cover combines original AI artwork with code-checked English labels and outlined mathematical typography. Structures, fields and surfaces are synthetic concepts, not orbitals, electron densities, experimental observations or actual engine results. Equations describe software algorithms with explicit assumptions. [Provenance and SHA-256](docs/assets/readme-vnext/artwork-provenance.json) are validated with the assets; historical figures remain linked in the archive below.
+## Read your first calculation log
 
-## Scientific execution architecture — editable figure
-
-![Four-stage evidence flow](docs/assets/atlas-v2/architecture-en.svg)
-
-This source-editable vector diagram describes the software boundary, not a validated solver run or a measured scientific result.
-
-## Delivery scope and status
-
-[pyproject.toml](pyproject.toml) declares version `0.4.0a2` and **Python 3.11 or later**. Preparation, process completion, parser acceptance and scientific acceptance are recorded separately, including for examples, illustrations and model cards.
-
-| Capability | Executable implementation | Outputs and limits |
-|---|---|---|
-| Molecular and periodic geometry | [inspect_xyz.py](skills/tsao-structure-prep/scripts/inspect_xyz.py), [neighbor_list.py](skills/tsao-structure-prep/scripts/neighbor_list.py) | Contacts, distances, deterministic neighbour pairs; XYZ alone cannot establish charge, multiplicity or chemical validity |
-| Molecular input and output | [preflight_gaussian_input.py](skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py), [parse_gaussian.py](skills/tsao-dft-researcher/scripts/parse_gaussian.py) | Method, termination, final-job, frequency/orbital observations; transition states and mechanisms still need review |
-| ORCA molecular adapter | [Input preflight](skills/tsao-dft-researcher/scripts/preflight_orca_input.py), [output/gradient parser](skills/tsao-dft-researcher/scripts/parse_orca.py), [real validation protocol](docs/ORCA_REAL_VALIDATION.md) | L2 scoped Cartesian HF/DFT SP/EnGrad/Opt/Freq/OptFreq; a 30-run preparation/execution/assessment protocol, with real execution currently NOT_RUN |
-| Periodic input and output | [Periodic scripts](skills/tsao-periodic-dft-materials/scripts/) | VASP/QE/CP2K preflight, final-job parsing and convergence series; engines and pseudopotentials remain external |
-| Reaction rates and bounds | [eyring_rates.py](skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py), [propagate_barrier_uncertainty.py](skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py) | Eyring reference rates with explicit standard states and propagated barrier bounds; no automatic mechanism validation |
-| Data and Ridge baseline | [train_ridge_baseline.py](skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py) | Isolated groups, training-only scaling, primal/dual solvers, predictions and model cards; completed training stays `UNQUALIFIED` |
-| Execution and scientific evidence | [HPC/provenance](skills/tsao-dft-hpc-provenance/), [build_release_acceptance.py](scripts/build_release_acceptance.py) | Structured argv, input identity, hashes, signed review and qualification reports; external execution requires actual run evidence |
-
-`SOFTWARE_PREFLIGHT_READY` describes static delivery preflight. The historical label `SOFTWARE_ACCEPTANCE_READY` is not proof of executed gates. Only a completed gate process can record `SOFTWARE_GATES_PASSED` in `quality-run-acceptance.json`; that receipt covers this process alone, and other required CI jobs must pass independently. External DFT correctness, site performance and scientific conclusions remain **`EXTERNAL_HOLD`** when their evidence is absent.
-
-## Installation and first run
-
-Run commands from the repository root. The Linux/macOS example uses Python 3.12; use `constraints/py311.txt` or `constraints/py313.txt` with the corresponding Python version. [requirements-dev.txt](requirements-dev.txt) and the constraints govern runtime and development dependencies. Software regression does not require installing an external DFT engine.
+Download or clone the repository and run this command from its root. It uses only the Python standard library. You can try it without installing ORCA. On Windows, substitute `py -3.12` for `python` if you use the Python launcher.
 
 ```bash
-python3.12 -m venv .venv
-. .venv/bin/activate
+python skills/tsao-dft-researcher/scripts/parse_orca.py skills/tsao-dft-researcher/tests/fixtures/orca/optfreq.txt --task optfreq --json
+```
+
+The [fixture](skills/tsao-dft-researcher/tests/fixtures/orca/optfreq.txt) represents a water geometry optimization followed by a frequency analysis. All bundled examples use synthetic test data. The command prints JSON and exits with status `0`. Check these fields first.
+
+| Field | Expected value | Interpretation |
+|---|---|---|
+| `source_complete` | `true` | The reader consumed the entire file. Compare `source_sha256` with the original bytes. |
+| `geometry_converged` | `true` | The final invocation explicitly reports geometry convergence. |
+| `frequency_complete` | `true` | `frequency_cm1` contains all nine modes for three atoms. |
+| `parser_accepted` / `scientific_acceptance` | `true` / `PENDING` | The log meets the requested task checks. Review the mode displacements and method before identifying a minimum. |
+
+**Try a failure case.** Replace `optfreq.txt` with `sp.txt` and keep `--task optfreq`. The single-point log reports normal termination but lacks geometry convergence and frequencies. Expect exit code `2`. Inspect `parser_acceptance_reasons` to see which observations are missing.
+
+![Conceptual illustration of molecular and periodic structure analysis](docs/assets/readme-vnext/hero.en.svg)
+
+**AI image declaration** · AI-GENERATED CONCEPTUAL ILLUSTRATION. The synthetic cover depicts a workflow. The surfaces do not represent calculated orbitals or electron density. [Artwork provenance and SHA-256](docs/assets/readme-vnext/artwork-provenance.json)
+
+## Install the full environment
+
+Use Python 3.12 for the commands below. For 3.11 or 3.13, change both the interpreter and the [constraints file](constraints/). [Runtime dependencies](requirements.txt) support the scientific scripts. The development environment also includes testing and static-analysis tools.
+
+**Linux**
+
+```bash
+python3.12 -m venv ../tsao-dft-env
+. ../tsao-dft-env/bin/activate
 python -m pip install -c constraints/py312.txt -r requirements-dev.txt
 python -m pip check
 ```
 
-All bundled examples below are **SYNTHETIC DEMO / NOT SCIENTIFIC DATA**. Write outputs to `../tsao-dft-demo`, outside the repository, and never select an original input as an output. For scientific runs, use a fresh directory and retain original bytes, environment identity and method identity.
+**Windows PowerShell**
 
-### 1. Inspect structures before choosing a method
-
-```bash
-python skills/tsao-structure-prep/scripts/inspect_xyz.py \
-  skills/tsao-structure-prep/examples/geometry-audit/water.xyz \
-  --backend cell-list --json
+```powershell
+py -3.12 -m venv ..\tsao-dft-env
+& ..\tsao-dft-env\Scripts\Activate.ps1
+python -m pip install -c constraints/py312.txt -r requirements-dev.txt
+python -m pip check
 ```
 
-XYZ lengths are in Å. The nine `--box` values are row lattice vectors; `--periodic` explicitly selects periodic axes. `auto` chooses a reference/NumPy/cell-list path by size, and the backends must agree on deterministically sorted pairs. Radius-based bonds are geometry heuristics, not authority to change valence or protonation.
-
-### 2. Preflight molecular inputs and inspect periodic output
+If script activation is restricted, substitute `..\tsao-dft-env\Scripts\python.exe` for `python` in subsequent commands. The CLI works independently. To use the molecular module with Codex, preview the project destination first.
 
 ```bash
-python skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py \
-  skills/tsao-dft-researcher/tests/fixtures/preflight.gjf --json
+python scripts/install.py --agent codex --scope project --skill tsao-dft-researcher --dry-run
 ```
+
+Remove `--dry-run` to copy the files after reviewing the location. List available modules with `python scripts/install.py --list`.
+
+## Choose a tool
+
+| Starting point | Module | First checks |
+|---|---|---|
+| XYZ file, unit cell or adsorption structure | [Structure preparation](skills/tsao-structure-prep/) | Atom order, short contacts and periodicity. Specify charge and multiplicity separately. |
+| Gaussian or ORCA input and output | [Molecular calculations](skills/tsao-dft-researcher/) | Method, basis, final invocation, SCF and geometry convergence, vibrational modes |
+| VASP, Quantum ESPRESSO or CP2K run | [Periodic materials](skills/tsao-periodic-dft-materials/) | Pseudopotentials, cutoff, k points, spin and convergence of the target property |
+| Multi-step study | [Study design](skills/tsao-dft-suite/) | Observable, method, dependencies and resource budget |
+| Local, Slurm or PBS job | [Execution and provenance](skills/tsao-dft-hpc-provenance/) | Working directory, approval, process status and artifact hashes |
+| Reaction barriers | [Kinetics](skills/tsao-dft-kinetics-multiscale/) | Molecularity, standard states, units and path degeneracy |
+| DFT labels or a candidate pool | [Machine learning](skills/tsao-dft-ml-active-learning/) | Keep conformers of a parent molecule together when splitting by group. |
+| Catalytic pathway | [Catalysis](skills/tsao-dft-catalysis-profile/) | Opt in for supported systems. Review spin states, transition states and path endpoints. |
+
+### Engine coverage
+
+Each level applies to a specific task. `L0_REFERENCE` provides documentation, `L1_HANDOFF` provides structured inputs for another tool, `L2_VALIDATED_ADAPTER` covers tested adapters, and `L3_EXECUTION_TESTED` requires a real run on a specific build, machine and site. Commercial engines, licenses and restricted pseudopotentials remain external.
+
+- **ORCA 5/6** has an L2 adapter for single Cartesian all-electron HF/DFT jobs with H–Kr. Tasks include SP, EnGrad, Opt, Freq and OptFreq. Use `Opt Freq` in the input and `--task optfreq` when parsing. Supply `--engrad job.engrad` for gradients and compare atom order, energy and coordinates. ECP, TS/IRC, TDDFT and compound jobs fall outside this adapter. The [30-run validation protocol](docs/ORCA_REAL_VALIDATION.md) remains `NOT_RUN` for real engines.
+- **Gaussian** has separate [input](skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py) and [output](skills/tsao-dft-researcher/scripts/parse_gaussian.py) tools. The shared [engine_parser_contract.py](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py) provides a Python API and has no `--engine gaussian` CLI.
+- **VASP, QE and CP2K** parsers extract selected fields. For concatenated logs, inspect the final job and distinguish electronic from ionic convergence. With `source_complete=false`, the hash covers only the bytes read.
+
+![Illustrative stages from input to review](docs/assets/atlas-v2/architecture-en.svg)
+
+## Reproduce the examples
+
+Run each example from the repository root. Use an empty `../tsao-dft-demo` directory for the outputs. For research runs, give each attempt its own directory and preserve the source files.
+
+<details>
+<summary>Inspect water coordinates, a Gaussian input and a VASP output</summary>
 
 ```bash
-python skills/tsao-periodic-dft-materials/scripts/preflight_vasp.py \
-  skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp --json
-python skills/tsao-periodic-dft-materials/scripts/parse_vasp.py \
-  skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp/OUTCAR
+python skills/tsao-structure-prep/scripts/inspect_xyz.py skills/tsao-structure-prep/examples/geometry-audit/water.xyz --backend cell-list --json
+python skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py skills/tsao-dft-researcher/tests/fixtures/preflight.gjf --json
 ```
 
-These commands read synthetic inputs and logs; they do not launch Gaussian or VASP. For actual Gaussian logs, use the positional input and `--json` of `parse_gaussian.py`; QE/CP2K use the output-file positional argument of `parse_qe.py`/`parse_cp2k.py`. The shared [engine_parser_contract.py](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py) is a Python import API and **has no `--engine gaussian` CLI**. A silent module invocation is not a successful parse.
-
-Public periodic parsers stream bounded lines: at most 1 MiB per line, 1 GiB per file and 10,000 jobs. A new final job resets energy, version and convergence state; an empty trailing job cannot inherit an earlier success. With `source_complete=false`, the digest covers only consumed bytes and cannot attest the complete artifact. Passing termination/SCF gates does not establish that every observable exists; `scientific_acceptance` still awaits scientific review.
-
-### 3. Calculate rates under an explicit standard state
+The shortest pair distance is about 0.910922 Å. `heuristic_bonds` estimates contacts from geometry and cannot establish bond order. The Gaussian example has `charge` 0 and `multiplicity` 1.
 
 ```bash
-python skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py \
-  skills/tsao-dft-kinetics-multiscale/examples/catalysis/barriers.csv \
-  --temperature 298.15 --out ../tsao-dft-demo/rates.csv
+python skills/tsao-periodic-dft-materials/scripts/preflight_vasp.py skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp --json
+python skills/tsao-periodic-dft-materials/scripts/parse_vasp.py skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp/OUTCAR
 ```
+
+The VASP fixture gives `electronic_converged=true` and `ionic_converged=false`. If you need a relaxed structure, inspect why the ionic steps ended.
+
+</details>
+
+<details>
+<summary>Calculate rates and propagate a supplied barrier bound</summary>
 
 ```bash
-python skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py \
-  --barrier 15 --uncertainty 1 --temperature 298.15 --molecularity 2 \
-  --standard-state '1 M' --barrier-standard-state '1 M' --activity-convention 'a=c/c0'
+python skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py skills/tsao-dft-kinetics-multiscale/examples/catalysis/barriers.csv --temperature 298.15 --out ../tsao-dft-demo/rates.csv
+python skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py --barrier 15 --uncertainty 1 --temperature 298.15 --molecularity 2 --standard-state '1 M' --barrier-standard-state '1 M' --activity-convention 'a=c/c0'
+python skills/tsao-dft-researcher/scripts/validate_uncertainty_budget.py skills/tsao-dft-researcher/templates/uncertainty-budget.yaml
 ```
 
-Barriers and half-widths use kcal/mol; temperature uses K. Transmission coefficient `kappa` and path degeneracy must be positive and finite. Higher molecularity requires matching rate/barrier reference concentrations and the activity convention. The tool does not perform an undocumented free-energy standard-state conversion. CSV headers cannot be empty or duplicated; outputs cannot replace inputs, and a failed rate calculation preserves an existing output file.
+In `rates.csv`, R1 is first order at about 62.83 s⁻¹. R2 is second order at about 0.795 M⁻¹·s⁻¹. Compare the units before comparing the numbers. The second command propagates a ±1 kcal/mol bound at matched standard concentrations. The budget template uses `report_separately` to retain individual components.
 
-### 4. Check uncertainty sources
+</details>
+
+<details>
+<summary>Fit Ridge to 12 records and select three candidates from a separate pool of five</summary>
 
 ```bash
-python skills/tsao-dft-researcher/scripts/validate_uncertainty_budget.py \
-  skills/tsao-dft-researcher/templates/uncertainty-budget.yaml
+python skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py skills/tsao-dft-ml-active-learning/examples/dft-baseline/dataset.csv --features descriptor_1,descriptor_2 --target target --group parent_id --alpha 1 --solver auto --out-dir ../tsao-dft-demo/ridge
+python skills/tsao-dft-ml-active-learning/scripts/select_active_learning_batch.py skills/tsao-dft-ml-active-learning/examples/active-learning/pool.csv --batch-size 3 --out ../tsao-dft-demo/selected.csv
 ```
 
-The template uses `report_separately`, so it produces no aggregate error. `root_sum_square` and `sum_bounds` require interpretations consistent with their components. Any invalid component or unrepresentable combined value rejects acceptance with `combined_magnitude=null`, rather than displaying a plausible partial total.
+The first command writes `ridge/predictions.csv` and saves group hashes and training-set scaling parameters in `ridge/model-card.json`. The model starts as `UNQUALIFIED`. The second command reads a separate pool with supplied uncertainties and selects the top candidate in each group. Expect `b1`, `a1` and `c1`. Uncertainties must be finite and nonnegative. Use distinct input and output paths. Selection never submits DFT jobs.
 
-### 5. Train a baseline with independent groups
+</details>
+
+## Verify a release
+
+Start with a repository preflight and two quick regression suites.
 
 ```bash
-python skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py \
-  skills/tsao-dft-ml-active-learning/examples/dft-baseline/dataset.csv \
-  --features descriptor_1,descriptor_2 --target target --group parent_id \
-  --alpha 1 --solver auto --out-dir ../tsao-dft-demo/ridge
+python scripts/final_acceptance_preflight.py --root . --json
+python -m pytest -q tests/test_orca_parser.py skills/tsao-dft-ml-active-learning/tests/test_streaming_workflows.py
 ```
 
-The example `target` is a synthetic label with no scientific unit. Real data need a data card declaring property, unit and method fingerprint. An existing `split` column must contain `train`/`valid`/`test`, with no `parent_id` crossing splits; only datasets without that column use seeded group allocation. Means and scales are fitted on training data alone; target and group identifiers cannot be features. Duplicate headers, unreadable inputs and output paths replacing the dataset/validation artifact are rejected.
+Full software acceptance requires **29/29** stages. Coverage thresholds are 90% of statements and 80% of branches overall, rising to 100% and 95% for six core modules.
 
-`predictions.csv` and `model-card.json` retain predictions, split hashes, source CSV SHA-256 and preprocessing parameters. Optional `--validation-artifact` binds a supplied report's schema, row count, split hash and method identity; successful binding does not confer independent scientific approval. The active-learning selector ranks uncertainty and retains at most one candidate per group. It never launches remote DFT.
+```bash
+python scripts/quality_gate.py --report-dir ../tsao-dft-acceptance
+```
 
-## Mathematical core: implemented algorithms and external-method contracts
+Read the newly generated `quality-run-acceptance.json`. `SOFTWARE_GATES_PASSED` records completion of this run. `SOFTWARE_PREFLIGHT_READY` in `release-acceptance.json` and the older `SOFTWARE_ACCEPTANCE_READY` refer only to preflight. [CI](.github/workflows/ci.yml) checks three Linux Python versions, Windows `scripts/quality_gate.ps1`, dependency audits, the SBOM and CodeQL separately. External engines remain on `EXTERNAL_HOLD` until verifiable run evidence is available.
+
+<details>
+<summary>Check formulas, benchmark rules and preflight reports individually</summary>
+
+```bash
+python scripts/validate_readme_math.py
+python scripts/validate_benchmark_contract.py --json
+python scripts/validate_compute_qualification.py --json
+python scripts/capture_compute_contract_evidence.py --out ../tsao-dft-demo/compute-contract-evidence.json --json
+python scripts/build_release_acceptance.py --out ../tsao-dft-demo/release-acceptance.json --json
+```
+
+</details>
+
+[Changes](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Acceptance criteria](README_ACCEPTANCE.md) · [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md)
+
+## Mathematical core
+
+<details>
+<summary>Equations, units and assumptions</summary>
 
 ### A. Kohn–Sham identity: an external-engine contract
 
@@ -221,59 +277,10 @@ $$
 
 Declare tolerances with quantity kind, units, shape, method and benchmark. Performance qualification requires the policy repeat count (at least three), consistent input/build/hardware/site identity, actual exit status, numerical equivalence, verified artifacts and signed review. Output success markers cannot replace process exit status; detecting a GPU cannot establish speedup. The [benchmark contract](skills/tsao-dft-hpc-provenance/scripts/benchmark_contract.py) and [trust boundary](skills/tsao-dft-hpc-provenance/scripts/trust_boundary.py) implement these limits.
 
-## Strategies across eight Skills
+</details>
 
-| Skill | When to use it | Main strategy |
-|---|---|---|
-| [tsao-dft-suite](skills/tsao-dft-suite/) | Questions crossing modules | Fix observables, method identity, DAG, budget and acceptance before execution |
-| [tsao-structure-prep](skills/tsao-structure-prep/) | Before engine input | Compare conformers, protonation, spin, adsorption sites and image contacts; preserve atom mapping |
-| [tsao-dft-researcher](skills/tsao-dft-researcher/) | Molecular Opt/Freq, TS/IRC, TDDFT | Review minima and TS separately; one imaginary mode is a candidate requiring displacement/path checks |
-| [tsao-periodic-dft-materials](skills/tsao-periodic-dft-materials/) | Crystals, surfaces, defects, NEB | Converge cutoff, k points, cell size, vacuum and magnetic state before comparing observables |
-| [tsao-dft-hpc-provenance](skills/tsao-dft-hpc-provenance/) | Jobs, restarts and performance | Structured argv, manifest-bound approval, retained failed attempts and complete execution identity |
-| [tsao-dft-ml-active-learning](skills/tsao-dft-ml-active-learning/) | Models of reviewed labels | Group independent physical objects, fit preprocessing on training data and keep test data out of selection |
-| [tsao-dft-kinetics-multiscale](skills/tsao-dft-kinetics-multiscale/) | Accepted thermochemistry to rates/networks | Establish standard states, molecularity, degeneracy and network closure first |
-| [tsao-dft-catalysis-profile](skills/tsao-dft-catalysis-profile/) | Chemistry within its declared scope | Explicit opt-in; isolated molecular orbitals cannot establish catalyst poisoning |
-
-Capability levels are `L0_REFERENCE`, `L1_HANDOFF`, `L2_VALIDATED_ADAPTER` and `L3_EXECUTION_TESTED`. L2 adapter tests do not create L3 execution facts; scoped performance eligibility does not automatically promote a public capability level.
-
-## Automated acceptance and auditable evidence
-
-```bash
-python scripts/validate_benchmark_contract.py --json
-python scripts/validate_compute_qualification.py --json
-python scripts/capture_compute_contract_evidence.py \
-  --out ../tsao-dft-demo/compute-contract-evidence.json --json
-python scripts/build_release_acceptance.py \
-  --out ../tsao-dft-demo/release-acceptance.json --json
-```
-
-Preflight `release-acceptance.json` and executed-gate receipts serve different purposes. All **29/29** permanent gates remain required: assets/dependencies/constraints, acceleration and benchmark contracts, engines/qualification, artifact evidence, architecture/packaging/catalog/agent eval/governance/claims, secrets, ignore markers, images, README/local links, Ruff, two mypy layers, coverage, Bandit, repository audit and the full test suites. Run the complete acceptance process:
-
-```bash
-python scripts/quality_gate.py --report-dir ../tsao-dft-acceptance
-```
-
-Coverage thresholds remain overall statements ≥90%, branches ≥80%, trust-core statements 100% and branches ≥95%. [scripts/validate_readme_math.py](scripts/validate_readme_math.py) maintains bilingual mathematics and executable-strategy contracts. Visual checks cover language, historical archives, SHA-256, the single embedded PNG and prohibited active SVG content. `--skip-tests` and archived reports cannot replace a fresh full run.
-
-[CI](.github/workflows/ci.yml) separately reports Linux Python 3.11/3.12/3.13, Windows PowerShell, dependency/SBOM and CodeQL jobs. Windows uses `scripts/quality_gate.ps1` with a configured Python environment; Linux results do not substitute for a Windows runner. Tracked historical coverage reports are archives; current figures must come from reports actually generated for the current commit.
-
-The [seven-repository parallel/six-hour prompt](docs/SEVEN_REPOSITORY_ACCEPTANCE_PROMPT.md) and [repository modification prompt](docs/ACCEPTANCE_REWRITE_PROMPT.md) describe review order. Two segments of 10,800 seconds of successful test-process runtime are distinct from a baseline run. Installation, waiting, queue time and failed processes do not count as successful regression. No six-hour completion is claimed without original receipts tied to the relevant commit.
-
-## Troubleshooting
-
-| Symptom | Investigation and remedy |
-|---|---|
-| Parser rejection or no energy in the final job | Check final-job boundaries, fatal markers and complete source capture; never borrow earlier success |
-| Rejected/zero rate or interval | Check kcal/mol, K, standard states, degeneracy and finite ranges; interpret numerical underflow using log rates |
-| Rejected uncertainty budget | Correct all components, units and rules; change representation for overflow rather than deleting inconvenient components |
-| Duplicate CSV columns, missing values or group leakage | Correct the source and data card; a later duplicate column must not replace a scientific label |
-| `UNQUALIFIED` model card | Expected after training; independent data, applicability and scientific review are still required |
-| Missing glyphs or broken formulas | New artwork uses glyph outlines; verify hashes and SVG support. Body equations use GitHub math rendering |
-| Receipt belongs to another source commit | Pin and rerun the new commit; do not edit receipts or transfer an earlier PASS |
-
-## Historical figure archive
-
-These English technical illustrations retain their original files, synthetic-data labels and governance checks. They explain contracts and do not attest actual engine execution or measurements.
+<details>
+<summary>Technical illustrations and figure provenance</summary>
 
 - <a href="assets/ai/hero/tsao-dft-hero.svg">Original AI concept cover</a>
 - <a href="assets/demo/workflow-architecture.svg">Workflow</a>
@@ -294,6 +301,8 @@ These English technical illustrations retain their original files, synthetic-dat
 - <a href="assets/demo/qualification-mathematics.svg">Qualification mathematics</a>
 
 See the [README visual system](docs/README_VISUAL_DESIGN_SYSTEM.md), [AI-image governance](docs/AI_IMAGE_GOVERNANCE.md) and [software/scientific acceptance boundaries](README_ACCEPTANCE.md) for further context.
+
+</details>
 
 <!-- CURRENT_MAIN_ACCEPTANCE_V2:START -->
 ## Regenerable source index

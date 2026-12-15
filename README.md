@@ -1,137 +1,171 @@
 # TsaoDFT Skill
 
-**把分子、晶体与反应问题组织成可核验的计算证据。** 本仓库提供 Python 科学控制面、确定性参考算法、输入检查、输出解析、动力学和机器学习基线，以及受约束的执行与证据交接。电子结构求解由用户配置的 Gaussian、VASP、Quantum ESPRESSO、CP2K 等专业引擎承担。
+**从计算输入到可复核的 DFT 结果。** 用 Python 检查分子和晶体结构，判断日志里最后一次计算是否收敛，再把经过核对的能量、梯度或势垒用于动力学分析和模型训练。电子结构计算由你配置的外部引擎完成。
 
-[English](README_EN.md) · [八个 Skill 的目录](skills/) · [引擎支持矩阵](docs/ENGINE_SUPPORT_MATRIX.md) · [架构](docs/ARCHITECTURE.md) · [MIT 许可证](LICENSE)
+[English](README_EN.md) · [安装](#安装完整环境) · [按任务选工具](#按任务选工具) · [引擎支持矩阵](docs/ENGINE_SUPPORT_MATRIX.md) · [验证](#验证与发布) · [引用](CITATION.cff) · [MIT](LICENSE)
 
-![中文：从分子与晶体结构走向可审核的计算证据；AI 合成概念示意，非测量结果](docs/assets/readme-vnext/hero.zh-CN.svg)
+[0.4.0-alpha.2](VERSION) · [PEP 440 版本 0.4.0a2](pyproject.toml) · Python 3.11+ · Windows / Linux
 
-**AI图像声明 — AI-GENERATED CONCEPTUAL ILLUSTRATION。** 上图使用原创 AI 艺术背景和按代码核对的中文、公式轮廓路径；图中结构、光场及表面是合成概念，不是轨道、电子密度、实验测量或真实引擎计算结果。公式解释的是适用条件明确的软件算法。[图像来源与 SHA-256](docs/assets/readme-vnext/artwork-provenance.json)与受控图件验证一起维护，旧图在文末保留归档链接。
+## 先读一份计算日志
 
-## 科学计算架构：可编辑矢量图
-
-![审查阶段与证据边界](docs/assets/atlas-v2/architecture-zh.svg)
-
-该图是重新绘制的方法学示意，不代表真实求解、实测数据或工业认证。所有技术结论以代码、运行日志和适用条件为准。
-
-## DFT 研究的资格门
-
-```mermaid
-flowchart LR
-  A["结构、电子态和边界"] --> B["输入预检"]
-  B --> C["外部电子结构求解器"]
-  C --> D["日志解析与收敛"]
-  D --> E["标准态、单位和不确定性"]
-  E --> F{"科学接受"}
-  F -->|"HOLD"| B
-  F -->|"合格"| G["结果归档与交接"]
-  classDef audit fill:#4338CA,color:#fff,stroke:#A5B4FC;
-  class B,D,E audit;
-```
-
-**图示仅为方法学流程，不是计算轨道或真实能量面。** 原始 DFT 执行需记录引擎版本、输入、赝势/基组、收敛条件、原始输出及摘要。仓库中的合成测试数据验证的是软件入口行为，不赋予外部求解的科学资格。
-
-## 交付范围与状态
-
-当前软件版本由 [pyproject.toml](pyproject.toml) 声明为 `0.4.0a2`，最低 Python 版本为 **3.11**。项目对“准备完成、运行结束、解析通过、科学接受”分别记录；这一区分也适用于示例、图件和模型卡。
-
-| 能力 | 可执行实现 | 产物与边界 |
-|---|---|---|
-| 分子和周期几何检查 | [inspect_xyz.py](skills/tsao-structure-prep/scripts/inspect_xyz.py)、[neighbor_list.py](skills/tsao-structure-prep/scripts/neighbor_list.py) | 接触、距离、确定性邻居对；XYZ 不足以推断电荷、多重度或化学合理性 |
-| 分子输入与输出 | [preflight_gaussian_input.py](skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py)、[parse_gaussian.py](skills/tsao-dft-researcher/scripts/parse_gaussian.py) | 方法、终止、最终作业、频率/轨道等可观察记录；TS 和机理仍需独立审核 |
-| ORCA 分子适配器 | [输入预检](skills/tsao-dft-researcher/scripts/preflight_orca_input.py)、[输出与梯度解析](skills/tsao-dft-researcher/scripts/parse_orca.py)、[真实验证方案](docs/ORCA_REAL_VALIDATION.md) | L2 受限 Cartesian HF/DFT：SP/EnGrad/Opt/Freq/OptFreq；30 次真实计算的准备、执行与验收入口，当前真实运行 NOT_RUN |
-| 周期输入与输出 | [周期脚本](skills/tsao-periodic-dft-materials/scripts/) | VASP/QE/CP2K 预检、最终作业解析、收敛系列；原始引擎和赝势不在仓库中 |
-| 反应速率与区间 | [eyring_rates.py](skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py)、[propagate_barrier_uncertainty.py](skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py) | 显式标准态的 Eyring 参考速率、给定势垒界限的传播；不自动验证机理 |
-| 数据与 Ridge 基线 | [train_ridge_baseline.py](skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py) | 分组隔离、训练集标准化、primal/dual 求解、预测表、模型卡；训练成功保持 `UNQUALIFIED` |
-| 执行与科学证据 | [HPC/provenance](skills/tsao-dft-hpc-provenance/)、[build_release_acceptance.py](scripts/build_release_acceptance.py) | structured argv、输入身份、哈希、签名审查和资格报告；没有真实运行记录就没有外部执行资格 |
-
-`SOFTWARE_PREFLIGHT_READY` 表示静态交付预检就绪。旧标签 `SOFTWARE_ACCEPTANCE_READY` 不构成已运行门禁的证据。只有完整运行生成的 `quality-run-acceptance.json` 才能记录 `SOFTWARE_GATES_PASSED`；它仍只覆盖该门禁进程，其他 CI 作业必须各自成功。真实外部 DFT 正确性、站点性能和科学结论在证据不足时保持 **`EXTERNAL_HOLD`**。
-
-## 安装与第一次运行
-
-从仓库根目录执行。Linux/macOS 示例使用 Python 3.12；Python 3.11/3.13 分别使用对应的 `constraints/py311.txt` / `constraints/py313.txt`。运行时依赖与开发工具由 [requirements-dev.txt](requirements-dev.txt) 和约束文件管理；不需要安装外部 DFT 引擎即可运行软件回归。
+下载或克隆仓库，在根目录执行下面一条命令。只需 Python 标准库，无需安装 ORCA。Windows 使用 Python 启动器时，可将 `python` 换成 `py -3.12`。
 
 ```bash
-python3.12 -m venv .venv
-. .venv/bin/activate
+python skills/tsao-dft-researcher/scripts/parse_orca.py skills/tsao-dft-researcher/tests/fixtures/orca/optfreq.txt --task optfreq --json
+```
+
+[示例文件](skills/tsao-dft-researcher/tests/fixtures/orca/optfreq.txt)模拟了水分子的几何优化与频率计算。所有随仓示例均为合成测试数据。命令读文件、输出 JSON，退出码为 `0`。先核对这四项。
+
+| 字段 | 示例返回值 | 如何解读 |
+|---|---|---|
+| `source_complete` | `true` | 已读完整文件，可用 `source_sha256` 核对原始字节 |
+| `geometry_converged` | `true` | 最后一次计算明确报告几何收敛 |
+| `frequency_complete` | `true` | 三个原子对应九个模式，`frequency_cm1` 保存完整列表 |
+| `parser_accepted` / `scientific_acceptance` | `true` / `PENDING` | 文件满足解析要求。结构是否为目标极小值，还要检查振动模式与计算方法 |
+
+**试一次失败路径。** 把命令中的 `optfreq.txt` 改成 `sp.txt`，保留 `--task optfreq`。单点能样例也有正常终止标志，但没有优化收敛记录和频率表。退出码应为 `2`，`parser_acceptance_reasons` 会列出缺项。这也是排查真实作业时首先要看的字段。
+
+![分子和晶体结构到计算记录的概念图](docs/assets/readme-vnext/hero.zh-CN.svg)
+
+**AI图像声明** · AI-GENERATED CONCEPTUAL ILLUSTRATION。封面为合成概念图，图中表面不表示实际计算得到的轨道或电子密度。[图件来源与 SHA-256](docs/assets/readme-vnext/artwork-provenance.json)
+
+## 安装完整环境
+
+结构检查、回归建模和软件验收使用仓库脚本及其依赖。下面以 Python 3.12 为例。3.11 或 3.13 用户请同步调整解释器和[约束文件](constraints/)。运行依赖列在 [requirements.txt](requirements.txt)，开发环境另含测试和静态检查工具。
+
+**Linux**
+
+```bash
+python3.12 -m venv ../tsao-dft-env
+. ../tsao-dft-env/bin/activate
 python -m pip install -c constraints/py312.txt -r requirements-dev.txt
 python -m pip check
 ```
 
-下面的随仓示例都是 **SYNTHETIC DEMO / NOT SCIENTIFIC DATA**。输出放到仓库外的 `../tsao-dft-demo`；更改路径时不要指向原始输入。以新的目录保存每次科学运行，保留源字节、环境和方法身份。
+**Windows PowerShell**
 
-### 1. 检查结构，再决定方法
-
-```bash
-python skills/tsao-structure-prep/scripts/inspect_xyz.py \
-  skills/tsao-structure-prep/examples/geometry-audit/water.xyz \
-  --backend cell-list --json
+```powershell
+py -3.12 -m venv ..\tsao-dft-env
+& ..\tsao-dft-env\Scripts\Activate.ps1
+python -m pip install -c constraints/py312.txt -r requirements-dev.txt
+python -m pip check
 ```
 
-几何文件长度单位为 Å。`--box` 的九个数按晶格行向量排列，`--periodic` 显式声明周期轴。`auto` 根据规模选择参考/NumPy/cell-list 路径；不同后端必须返回相同的确定性邻居对。半径推断的键是几何启发式，不能作为自动修正价态或质子化的依据。
-
-### 2. 预检分子输入与周期输出
+若 PowerShell 限制激活脚本，可直接用 `..\tsao-dft-env\Scripts\python.exe` 代替后续命令中的 `python`。命令行工具可独立运行。想把分子计算模块安装到 Codex 项目时，先预览目标目录。
 
 ```bash
-python skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py \
-  skills/tsao-dft-researcher/tests/fixtures/preflight.gjf --json
+python scripts/install.py --agent codex --scope project --skill tsao-dft-researcher --dry-run
 ```
+
+确认安装位置后去掉 `--dry-run` 即可复制文件。需要其他模块时可用 `python scripts/install.py --list` 查看名称。
+
+## 按任务选工具
+
+| 你手头有什么 | 建议入口 | 先检查什么 |
+|---|---|---|
+| 分子 XYZ、晶胞或吸附构型 | [结构准备](skills/tsao-structure-prep/) | 原子顺序、过近接触、周期边界。电荷和多重度需另行指定 |
+| Gaussian 或 ORCA 输入与输出 | [分子计算](skills/tsao-dft-researcher/) | 方法、基组、最后一次作业、SCF 和几何收敛、振动模式 |
+| VASP、Quantum ESPRESSO 或 CP2K 计算 | [周期材料](skills/tsao-periodic-dft-materials/) | 赝势、截断、k 点、磁态及待比较性质的收敛性 |
+| 多步骤研究计划 | [研究设计](skills/tsao-dft-suite/) | 明确目标量、计算方法、依赖顺序和预算 |
+| 本地、Slurm 或 PBS 作业 | [作业与溯源](skills/tsao-dft-hpc-provenance/) | 运行目录、审批、退出码和原始文件哈希 |
+| 反应势垒表 | [动力学](skills/tsao-dft-kinetics-multiscale/) | 反应分子数、标准态、单位和路径简并度 |
+| DFT 标注数据或候选池 | [机器学习与主动学习](skills/tsao-dft-ml-active-learning/) | 按独立物理对象分组，防止同源构象跨训练集与测试集 |
+| 催化反应路径 | [催化专项](skills/tsao-dft-catalysis-profile/) | 按适用范围显式启用，逐一核对自旋态、过渡态与路径端点 |
+
+### 引擎适用范围
+
+支持级别按具体任务划分。`L0_REFERENCE` 提供方法资料，`L1_HANDOFF` 提供结构化交接，`L2_VALIDATED_ADAPTER` 表示适配器有软件回归测试，`L3_EXECUTION_TESTED` 需要给定引擎版本、硬件和站点的真实运行记录。仓库不分发商业引擎、许可证或受限赝势。
+
+- **ORCA 5/6** 适配器为 L2。输入支持 H–Kr 全电子、笛卡尔坐标的 HF/DFT 单作业，涵盖 SP、EnGrad、Opt、Freq 和 OptFreq。输入写作 `Opt Freq`，解析器使用 `--task optfreq`。梯度任务需同时传入 `--engrad job.engrad`，核对原子次序、能量与坐标。ECP、TS/IRC、TDDFT 和组合任务超出此适配器范围。[30 次真实计算验证方案](docs/ORCA_REAL_VALIDATION.md)的执行状态为 `NOT_RUN`。
+- **Gaussian** 有独立的[输入预检](skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py)和[日志解析](skills/tsao-dft-researcher/scripts/parse_gaussian.py)。共享模块 [engine_parser_contract.py](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py) 是 Python API，没有 `--engine gaussian` 命令行入口。
+- **VASP、QE 和 CP2K** 仅提取已覆盖的输出字段。遇到拼接日志时检查末次作业，尤其要区分电子收敛和离子收敛。`source_complete=false` 表示哈希仅覆盖已读部分。
+
+![从输入到结果审查的四个阶段，流程示意](docs/assets/atlas-v2/architecture-zh.svg)
+
+## 用示例核对结果
+
+以下命令在仓库根目录运行。写文件的示例使用 `../tsao-dft-demo`，首次运行请选择空目录。真实项目应为每次运行单独建目录并保留原文件。
+
+<details>
+<summary>检查水分子坐标、Gaussian 输入和 VASP 输出</summary>
 
 ```bash
-python skills/tsao-periodic-dft-materials/scripts/preflight_vasp.py \
-  skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp --json
-python skills/tsao-periodic-dft-materials/scripts/parse_vasp.py \
-  skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp/OUTCAR
+python skills/tsao-structure-prep/scripts/inspect_xyz.py skills/tsao-structure-prep/examples/geometry-audit/water.xyz --backend cell-list --json
+python skills/tsao-dft-researcher/scripts/preflight_gaussian_input.py skills/tsao-dft-researcher/tests/fixtures/preflight.gjf --json
 ```
 
-上面读取的是合成输入与合成日志，没有启动 Gaussian/VASP。真实 Gaussian 日志使用 `parse_gaussian.py` 的位置参数和 `--json`；QE/CP2K 分别使用 `parse_qe.py`、`parse_cp2k.py` 的输出文件位置参数。共享 [engine_parser_contract.py](skills/tsao-dft-hpc-provenance/scripts/engine_parser_contract.py) 是 Python 导入 API，**没有 `--engine gaussian` 命令行入口**，不能把“执行后无输出”当作解析成功。
-
-ORCA 使用独立的 `preflight_orca_input.py` 与 `parse_orca.py`，例如
-`python skills/tsao-dft-researcher/scripts/parse_orca.py job.out --task engrad --engrad job.engrad --json`。
-先按[支持范围](skills/tsao-dft-researcher/references/30-orca-adapter.md)核对方法与输入，
-再用[真实验证方案](docs/ORCA_REAL_VALIDATION.md)准备完整验证包。解析器分别记录终止、SCF、几何、频率和梯度检查结果。
-
-周期公开解析器逐行有界读取：每行最多 1 MiB、文件最多 1 GiB、最多 10,000 个作业。最终作业开始时重置能量、版本和收敛字段；空尾作业不会借用前一作业的成功记录。`source_complete=false` 表示哈希只覆盖已消费字节，不能认证完整源工件。终止/SCF 通过也不保证全部性质齐全；`scientific_acceptance` 继续等待科学审核。
-
-### 3. 计算声明标准态下的速率
+水分子最短原子间距约为 0.910922 Å。`heuristic_bonds` 是几何推断，不能据此确定化学键级。Gaussian 样例的 `charge` 为 0，`multiplicity` 为 1。
 
 ```bash
-python skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py \
-  skills/tsao-dft-kinetics-multiscale/examples/catalysis/barriers.csv \
-  --temperature 298.15 --out ../tsao-dft-demo/rates.csv
+python skills/tsao-periodic-dft-materials/scripts/preflight_vasp.py skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp --json
+python skills/tsao-periodic-dft-materials/scripts/parse_vasp.py skills/tsao-periodic-dft-materials/examples/engine-adapters/vasp/OUTCAR
 ```
+
+VASP 示例返回 `electronic_converged=true` 与 `ionic_converged=false`。若目标是优化结构，应先查明离子步的终止原因。
+
+</details>
+
+<details>
+<summary>从势垒表计算速率和给定误差范围</summary>
 
 ```bash
-python skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py \
-  --barrier 15 --uncertainty 1 --temperature 298.15 --molecularity 2 \
-  --standard-state '1 M' --barrier-standard-state '1 M' --activity-convention 'a=c/c0'
+python skills/tsao-dft-kinetics-multiscale/scripts/eyring_rates.py skills/tsao-dft-kinetics-multiscale/examples/catalysis/barriers.csv --temperature 298.15 --out ../tsao-dft-demo/rates.csv
+python skills/tsao-dft-kinetics-multiscale/scripts/propagate_barrier_uncertainty.py --barrier 15 --uncertainty 1 --temperature 298.15 --molecularity 2 --standard-state '1 M' --barrier-standard-state '1 M' --activity-convention 'a=c/c0'
+python skills/tsao-dft-researcher/scripts/validate_uncertainty_budget.py skills/tsao-dft-researcher/templates/uncertainty-budget.yaml
 ```
 
-势垒与半宽用 kcal/mol，温度用 K；`kappa` 和路径简并度均须有限且为正。多分子反应必须给出一致的速率标准浓度、势垒参考浓度与活度约定。程序不会替用户完成不同标准态的自由能换算。CSV 头不能重复或为空，输出不能覆盖输入；失败时保留已有速率文件。
+`rates.csv` 中 R1 为一级反应，约 62.83 s⁻¹。R2 为二级反应，约 0.795 M⁻¹·s⁻¹。两者单位不同。第二条命令在相同标准浓度下传播 ±1 kcal/mol 的给定势垒范围。最后的预算模板采用 `report_separately`，保留各分量。
 
-### 4. 核对不确定度来源
+</details>
+
+<details>
+<summary>用 12 条记录训练 Ridge 基线，另从 5 个候选中选出 3 个</summary>
 
 ```bash
-python skills/tsao-dft-researcher/scripts/validate_uncertainty_budget.py \
-  skills/tsao-dft-researcher/templates/uncertainty-budget.yaml
+python skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py skills/tsao-dft-ml-active-learning/examples/dft-baseline/dataset.csv --features descriptor_1,descriptor_2 --target target --group parent_id --alpha 1 --solver auto --out-dir ../tsao-dft-demo/ridge
+python skills/tsao-dft-ml-active-learning/scripts/select_active_learning_batch.py skills/tsao-dft-ml-active-learning/examples/active-learning/pool.csv --batch-size 3 --out ../tsao-dft-demo/selected.csv
 ```
 
-模板选择 `report_separately`，因此不报告合成总误差。`root_sum_square` 与 `sum_bounds` 必须符合所声明的分量解释；任何无效分量或不可表示的合成值都使预算拒绝接受，`combined_magnitude=null`，不能留下看似有效的部分总量。
+第一条命令把预测写入 `ridge/predictions.csv`，把分组哈希与训练集标准化参数写入 `ridge/model-card.json`。模型初始状态为 `UNQUALIFIED`。第二条命令读取另一份已给出不确定度的候选池，按组取最高分，得到 `b1`、`a1`、`c1`。不确定度需有限且非负，源表与结果文件必须分开。它不会自动提交 DFT 作业。
 
-### 5. 训练独立分组的模型基线
+</details>
+
+## 验证与发布
+
+先检查仓库完整性，再用两组快速回归检验 ORCA 日志解析和候选筛选。
 
 ```bash
-python skills/tsao-dft-ml-active-learning/scripts/train_ridge_baseline.py \
-  skills/tsao-dft-ml-active-learning/examples/dft-baseline/dataset.csv \
-  --features descriptor_1,descriptor_2 --target target --group parent_id \
-  --alpha 1 --solver auto --out-dir ../tsao-dft-demo/ridge
+python scripts/final_acceptance_preflight.py --root . --json
+python -m pytest -q tests/test_orca_parser.py skills/tsao-dft-ml-active-learning/tests/test_streaming_workflows.py
 ```
 
-示例列 `target` 只是合成标签，没有科学单位。真实数据须在数据卡中记录性质、单位和方法指纹。存在 `split` 列时严格使用 `train`/`valid`/`test`，同一 `parent_id` 不得跨组；没有该列时才按固定随机种子对组划分。均值和尺度只由训练集计算，目标或组标识不能成为特征。重复表头、缺失文件或输出覆盖数据/验证报告都被明确拒绝。
+完整软件验收要求 **29/29** 项通过。总语句和分支覆盖率分别要求 ≥90% 与 ≥80%，六个核心模块分别要求 100% 与 ≥95%。
 
-`predictions.csv` 与 `model-card.json` 记录预测、分组哈希、原始数据 SHA-256 和标准化参数。`--validation-artifact` 可绑定已提供报告的 schema、样本数、分组哈希和方法身份；绑定通过仍不授予独立科学批准。主动学习脚本按不确定度排序、每组最多一个候选，不会自动运行远程 DFT。
+```bash
+python scripts/quality_gate.py --report-dir ../tsao-dft-acceptance
+```
 
-## 数理核心：已实现算法与外部方法合同
+查看新生成的 `quality-run-acceptance.json`。`SOFTWARE_GATES_PASSED` 记录此次完整检查。`release-acceptance.json` 中的 `SOFTWARE_PREFLIGHT_READY` 和旧版 `SOFTWARE_ACCEPTANCE_READY` 均只表示预检状态。[CI](.github/workflows/ci.yml) 单独运行 Linux 三个 Python 版本、Windows `scripts/quality_gate.ps1`、依赖审计、SBOM 和 CodeQL。外部引擎缺少可核查的真实运行证据时保持 `EXTERNAL_HOLD`。
+
+<details>
+<summary>单独检查数学说明、基准规则和软件预检报告</summary>
+
+```bash
+python scripts/validate_readme_math.py
+python scripts/validate_benchmark_contract.py --json
+python scripts/validate_compute_qualification.py --json
+python scripts/capture_compute_contract_evidence.py --out ../tsao-dft-demo/compute-contract-evidence.json --json
+python scripts/build_release_acceptance.py --out ../tsao-dft-demo/release-acceptance.json --json
+```
+
+</details>
+
+[更新记录](CHANGELOG.md) · [架构](docs/ARCHITECTURE.md) · [验收说明](README_ACCEPTANCE.md) · [贡献指南](CONTRIBUTING.md) · [报告安全问题](SECURITY.md)
+
+## 数理核心
+
+<details>
+<summary>展开方法、方程、单位和适用条件</summary>
 
 ### A. Kohn–Sham 方法身份：外部引擎合同
 
@@ -243,59 +277,10 @@ $$
 
 容差须与数量种类、单位、形状、方法和基准一起声明。性能资格要求政策规定的重复次数（至少三次）、一致的输入/build/hardware/site 身份、真实退出码、数值等价、已验证工件和签名审查。解析成功字符串不能代替进程退出码，检测到 GPU 不能代替加速比。[benchmark contract](skills/tsao-dft-hpc-provenance/scripts/benchmark_contract.py) 与 [trust boundary](skills/tsao-dft-hpc-provenance/scripts/trust_boundary.py)执行这些边界。
 
-## 八个 Skill 的使用策略
+</details>
 
-| Skill | 何时使用 | 关键策略 |
-|---|---|---|
-| [tsao-dft-suite](skills/tsao-dft-suite/) | 跨模块研究问题 | 先固定可观察量、方法身份、DAG、预算和验收标准 |
-| [tsao-structure-prep](skills/tsao-structure-prep/) | 结构进入引擎前 | 比较构象、质子化、自旋、吸附位点与周期碰撞；保留原子映射 |
-| [tsao-dft-researcher](skills/tsao-dft-researcher/) | 分子、Opt/Freq、TS/IRC、TDDFT | 极小值与 TS 分别验收；一个虚频只是候选，检查位移与路径端点 |
-| [tsao-periodic-dft-materials](skills/tsao-periodic-dft-materials/) | 晶体、表面、缺陷、NEB | 先收敛 cutoff、k 点、超胞、真空和磁态，再比较目标性质 |
-| [tsao-dft-hpc-provenance](skills/tsao-dft-hpc-provenance/) | 作业、重启、性能资格 | structured argv、审批绑定 manifest、保留失败尝试和完整运行身份 |
-| [tsao-dft-ml-active-learning](skills/tsao-dft-ml-active-learning/) | 已审核标签的模型化 | 按独立物理对象分组，预处理只看训练集，禁止测试集调参 |
-| [tsao-dft-kinetics-multiscale](skills/tsao-dft-kinetics-multiscale/) | 已审核热化学到速率/网络 | 标准态、分子性、简并度和反应网络闭合先于预测 |
-| [tsao-dft-catalysis-profile](skills/tsao-dft-catalysis-profile/) | 匹配其声明范围的催化体系 | 显式启用；孤立分子轨道图不能直接证明催化剂中毒 |
-
-能力等级分别表示 `L0_REFERENCE`、`L1_HANDOFF`、`L2_VALIDATED_ADAPTER` 和 `L3_EXECUTION_TESTED`。L2 适配器测试不会自动生成 L3 外部执行事实；scoped 性能资格也不会自动提升公共能力等级。
-
-## 自动验收与可审计证据
-
-```bash
-python scripts/validate_benchmark_contract.py --json
-python scripts/validate_compute_qualification.py --json
-python scripts/capture_compute_contract_evidence.py \
-  --out ../tsao-dft-demo/compute-contract-evidence.json --json
-python scripts/build_release_acceptance.py \
-  --out ../tsao-dft-demo/release-acceptance.json --json
-```
-
-预检报告 `release-acceptance.json` 与真实运行回执有不同用途。原有永久门保持 **29/29**：资源/依赖/约束、加速与基准合同、引擎与资格、工件证据、架构/打包/目录/agent eval/治理/声明、安全模式、忽略规则、图像、README、本地链接、Ruff、两层 mypy、覆盖率、Bandit、仓库审核与全量测试。完整验收必须执行：
-
-```bash
-python scripts/quality_gate.py --report-dir ../tsao-dft-acceptance
-```
-
-覆盖率门保持总体语句 ≥90%、分支 ≥80%，信任核心语句 100%、分支 ≥95%。[scripts/validate_readme_math.py](scripts/validate_readme_math.py) 保持中英数学与可执行策略合同；图像验证同时检查语言、旧归档、SHA-256、唯一内嵌 PNG 和禁止主动 SVG 内容。不得用 `--skip-tests` 或旧报告替代本轮完整运行。
-
-[CI](.github/workflows/ci.yml) 对 Linux Python 3.11/3.12/3.13、Windows PowerShell、依赖/SBOM 与 CodeQL 分别给出结果。Windows 使用已配置 Python 的 `scripts/quality_gate.ps1`；Linux 运行不能代替 Windows runner。历史 tracked coverage 报告只是归档，当前数值以当前提交实际生成的报告为准。
-
-[七仓并行与六小时验收 Prompt](docs/SEVEN_REPOSITORY_ACCEPTANCE_PROMPT.md) 和 [本仓修改 Prompt](docs/ACCEPTANCE_REWRITE_PROMPT.md) 说明审查顺序。两段各 10,800 秒的成功测试进程时间与一次基线运行是不同证据；安装、等待、排队、失败进程不计为成功回归。未取得对应提交的原始回执时，不宣称六小时完成。
-
-## 常见问题与处置
-
-| 现象 | 应检查与处理 |
-|---|---|
-| 周期日志解析失败、尾作业无能量 | 查看最终作业边界、fatal marker、源是否完整；不要借前一作业结果 |
-| 速率/区间拒绝或显示零 | 核对 kcal/mol、K、标准态、简并度和有限范围；下溢零应结合对数值解释 |
-| 不确定度预算不通过 | 修复所有分量、单位和组合规则；溢出时换合理表示，不能删除错误分量获取通过 |
-| CSV 重复列、缺失值、分组泄漏 | 修复源数据及数据卡；不可让后一个同名列覆盖真实标签 |
-| 模型卡显示 `UNQUALIFIED` | 这是训练完成后的预期边界，需要独立数据、适用域与科学审核 |
-| 图片缺字或公式显示异常 | 新图以轮廓路径渲染，检查文件哈希和 GitHub SVG 支持；正文公式使用 GitHub 数学渲染 |
-| 回执与源码提交不一致 | 固定新的提交重新执行；不要编辑回执或宣传旧提交的 PASS |
-
-## 历史示意图归档
-
-以下英文技术图保留原始文件、合成数据声明和治理校验。它们帮助阅读合同，不代表现有真实引擎运行或测量结果。
+<details>
+<summary>历史技术示意图与图件规范</summary>
 
 - <a href="assets/ai/hero/tsao-dft-hero.svg">原 AI 概念封面</a>
 - <a href="assets/demo/workflow-architecture.svg">工作流</a>
@@ -316,6 +301,8 @@ python scripts/quality_gate.py --report-dir ../tsao-dft-acceptance
 - <a href="assets/demo/qualification-mathematics.svg">资格数学</a>
 
 更多设计规范见 [README 视觉系统](docs/README_VISUAL_DESIGN_SYSTEM.md)、[AI 图件治理](docs/AI_IMAGE_GOVERNANCE.md)、[科学与软件验收边界](README_ACCEPTANCE.md)。
+
+</details>
 
 <!-- CURRENT_MAIN_ACCEPTANCE_V2:START -->
 ## 可重生成的源码索引
